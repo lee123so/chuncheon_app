@@ -19,6 +19,7 @@ export default function BottomNav() {
   const pathname = usePathname();
 
   return (
+    <div style={{ height: `calc(env(safe-area-inset-bottom) + 4.2rem)` }} >
     <Navbar position="static" className="fixed bottom-0 max-w-md  left-0 w-full bg-white border-t shadow-lg">
       <NavbarContent className="flex justify-between w-full px-4">
         {navItems.map((item) => (
@@ -35,5 +36,6 @@ export default function BottomNav() {
         ))}
       </NavbarContent>
     </Navbar>
+    </div>
   );
 }
