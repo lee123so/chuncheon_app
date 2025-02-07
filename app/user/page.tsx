@@ -58,7 +58,7 @@ export default function MobileView() {
       </section>
       <section className="p-4 px-4 ">
         <Card className="w-full px-2">
-          <CardHeader>
+          <CardHeader className="pb-0">
             <div className="w-full flex justify-between items-center">
             <p className="text-sm font-semibold pt-2 text-color_text_sub">공지사항</p>
             <div className=" text-gray-300">
@@ -101,7 +101,7 @@ export default function MobileView() {
           </Card>
       </section>
       <section className="py-4 px-4 ">
-        <p className="text-sm font-semibold py-2 text-color_text_sub">부서 후기</p>
+        <p className="text-sm font-semibold py-4 text-color_text_sub">부서 후기</p>
         <div>
           <CustomSlider spaceBetween={10} slidesPerView={2} customClass="h-full" data={imageList} autoplay={true}  renderSlide={ImageCard}/>
         </div>
