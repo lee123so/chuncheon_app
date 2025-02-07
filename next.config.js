@@ -1,8 +1,6 @@
 /** @type {import('next').NextConfig} */
-import withPWA from "next-pwa";
-
-const nextPWA = withPWA({
-  dest: "public",
+const withPWA = require('next-pwa')({
+  dest: 'public',
 });
 
 const nextConfig = {
@@ -18,4 +16,4 @@ const nextConfig = {
     },
   };
   
-  export default nextPWA(nextConfig);
+  module.exports = withPWA(nextConfig);
