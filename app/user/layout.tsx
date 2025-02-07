@@ -1,11 +1,16 @@
-import '@/styles/globals.css'
+'use client'
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-      <div className="flex">
-        <div>flex</div>
-        <div className='w-full'>
-        {children}</div>
-        </div>
+    <div className="flex">
+      {/* <div>flex</div> */}
+      <div className="max-w-md w-full  h-screen relative bg-color_light dark:bg-gray-950">
+        {children}
+      </div>
+    </div>
   );
 }

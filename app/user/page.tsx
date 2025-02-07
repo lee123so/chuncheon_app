@@ -1,59 +1,113 @@
+"use client";
+
+import BottomNav from "@/components/common/NavBar";
+import RankSlider from "@/app/user/components/RankingSlider";
+import { ThemeSwitcher } from "@/app/user/components/ThemeSwitcher";
+import WeatherCard from "@/app/user/components/WeatherCard";
+import { InformationCircleIcon } from '@heroicons/react/24/outline'
+import { ArrowRightIcon, CheckSubIcon1, CheckSubIcon2, RightArrowIcon, SunIcon } from "@/config/icons";
+import {
+  Badge,
+  Avatar,
+  Image,
+  Card,
+  CardHeader,
+  CardBody,
+  Button,
+} from "@heroui/react";
+import SubCard from "./components/SubCard";
+import CustomSlider from "@/components/CustomSlider";
+import { ReactNode } from "react";
+import { imageList, rankData } from "../test";
+import ImageCard from "./components/ImageCard";
 export default function MobileView() {
-    return (
-      <div className="max-w-md h-screen relative bg-gray-100">
-        {/* Header */}
-        <header className="bg-pink-500 text-white p-4 text-center">
-          <h1 className="text-lg font-bold">반려동물 1등 쇼핑몰</h1>
-        </header>
-  
-        {/* Search Section */}
-        <section className="p-4">
-          <input
-            type="text"
-            placeholder="어떤 상품을 찾으시나요?"
-            className="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:border-pink-500"
-          />
-          <div className="mt-2 flex flex-wrap gap-2">
-            {['유통기한임박', '호캉이', '터키츄', '베베패드'].map((tag) => (
-              <button
-                key={tag}
-                className="bg-pink-100 text-pink-600 px-3 py-1 rounded-full text-sm"
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        </section>
-  
-        {/* Category Section */}
-        <section className="p-4 bg-white">
-          <div className="grid grid-cols-4 gap-4">
-            {['사료', '간식', '의류', '장난감'].map((category) => (
-              <div key={category} className="text-center">
-                <div className="w-16 h-16 bg-pink-100 rounded-full flex items-center justify-center">
-                  <span className="text-pink-500 text-lg font-bold">{category}</span>
+
+  return (
+    <div className="">
+      {/* Header */}
+      <header className=" text-[#005197] justify-between items-center gap-1 font-light text-lg p-4 flex">
+        <div className="flex gap-1 items-end">
+          <img src="/logo.png" alt="" />
+          <h1 className="text-lg font-bold">춘천교회 청년회</h1>
+        </div>
+        <ThemeSwitcher />
+      </header>
+      {/* Search Section */}
+      <section className="p-2">
+        <WeatherCard />
+      </section>
+      {/* Category Section */}
+      <section className="p-4 px-4 ">
+        <h3 className="pb-2">
+          <span className="font-bold  text-lg">이희수 형제</span> 님 안녕하세요.
+        </h3>
+        <div className="flex gap-3">
+          <SubCard title="출석 체크" contnet={`오늘은 토요교제가\n있는 날이에요.`} icon={<CheckSubIcon1/>}/>
+          <SubCard title="만나 묵상" contnet={`오늘 하루를\n만나로 시작해요.`} icon={<CheckSubIcon2/>}/>
+        </div>
+      </section>
+      
+      <section className="py-4 px-4 ">
+        <p className="text-sm font-semibold py-2 text-color_text_sub">만나 랭킹</p>
+        <div className="flex gap-6 items-center">
+          <CustomSlider data={rankData} customClass="h-10" autoplay={true} direction="vertical" renderSlide={RankSlider}/>
+        <Button isIconOnly aria-label="Like" radius="full" size="sm" color="primary">
+          <ArrowRightIcon width={15} strokeWidth={"2"}/>
+        </Button>
+        </div>
+      </section>
+      <section className="p-4 px-4 ">
+        <Card className="w-full px-2">
+          <CardHeader>
+            <div className="w-full flex justify-between items-center">
+            <p className="text-sm font-semibold pt-2 text-color_text_sub">공지사항</p>
+            <div className=" text-gray-300">
+                  {" "}
+                  <RightArrowIcon />
                 </div>
-                <p className="mt-2 text-sm text-gray-600">{category}</p>
+            </div>
+          </CardHeader>
+            <CardBody>
+              <div className="flex flex-col ">
+              <ul>
+                <li className=" py-2 flex items-center justify-start gap-2">
+                  <div>
+                    <div className="w-10 h-10 bg-gray-100 dark:bg-slate-800 flex  items-center justify-center rounded-2xl">
+                    <InformationCircleIcon className="size-8 dark:text-gray-400 text-color_warning" />
+
+                    </div>
+                  </div>
+                  <div>
+                    <strong className="text-gray-400 font-light text-sm">공지</strong>
+                    <p className="tracking-wide line-clamp-1 text-gray-800 dark:text-gray-50  text-sm antialiased">청년회 회비 관련해서 공지 드립니다. 청년회 회비는 직장인 15000원 비 직장인 10000원 입니다.</p>
+                  </div>
+                </li>
+                <li className=" py-2 flex items-center justify-start gap-2">
+                  <div>
+                    <div className="w-10 h-10 bg-gray-100 flex dark:bg-slate-800  items-center justify-center rounded-2xl">
+                    <InformationCircleIcon className="size-8 dark:text-gray-400 text-color_warning" />
+
+                    </div>
+                  </div>
+                  <div>
+                    <strong className="text-gray-400  font-light text-sm">공지</strong>
+                    <p className="tracking-wide line-clamp-1 text-gray-800  text-sm dark:text-gray-50 antialiased">청년회 회비 관련해서 공지 드립니다. 청년회 회비는 직장인 15000원 비 직장인 10000원 입니다.</p>
+                  </div>
+                </li>
+              </ul>
+         
               </div>
-            ))}
-          </div>
-        </section>
-  
-        {/* Footer */}
-        <footer className="fixed max-w-md bottom-0  w-full bg-white shadow-md">
-          <nav className="flex justify-around p-4">
-            {['홈', '카테고리', '장바구니', '마이페이지'].map((menu) => (
-              <button
-                key={menu}
-                className="flex flex-col items-center text-gray-600"
-              >
-                <span className="w-6 h-6 bg-pink-100 rounded-full"></span>
-                <span className="text-sm mt-1">{menu}</span>
-              </button>
-            ))}
-          </nav>
-        </footer>
-      </div>
-    );
-  }
-  
+            </CardBody>
+          </Card>
+      </section>
+      <section className="py-4 px-4 ">
+        <p className="text-sm font-semibold py-2 text-color_text_sub">부서 후기</p>
+        <div>
+          <CustomSlider spaceBetween={10} slidesPerView={2} customClass="h-full" data={imageList} autoplay={true}  renderSlide={ImageCard}/>
+        </div>
+      </section>
+      {/* Footer */}
+      <BottomNav />
+    </div>
+  );
+}

@@ -1,4 +1,10 @@
 /** @type {import('next').NextConfig} */
+import withPWA from "next-pwa";
+
+const nextPWA = withPWA({
+  dest: "public",
+});
+
 const nextConfig = {
     reactStrictMode: true,
   
@@ -12,4 +18,4 @@ const nextConfig = {
     },
   };
   
-  module.exports = nextConfig;
+  export default nextPWA(nextConfig);

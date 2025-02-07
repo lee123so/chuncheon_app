@@ -1,0 +1,38 @@
+// app/components/ThemeSwitcher.tsx
+"use client";
+
+
+import { Switch } from "@heroui/switch";
+import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
+import { MoonIcon, SunIcon } from "@/config/icons";
+
+export function ThemeSwitcher() {
+  const { theme, setTheme } = useTheme()
+  const [isSelected, setIsSelected] = useState(true);
+
+  const onChange = (e: boolean) => {
+    setIsSelected(e);
+    if (e) {
+      setTheme('dark');
+    } else {
+      setTheme('light');
+    }
+  }
+  useEffect(() => {
+    console.log(theme)
+  }, [])
+
+
+  return (
+    <Switch
+    defaultSelected
+    isSelected={isSelected} onValueChange={(e)=>onChange(e)}
+    color="success"
+    endContent={<MoonIcon />}
+    size="lg"
+    startContent={<SunIcon />}
+  >
+  </Switch>
+  )
+};
