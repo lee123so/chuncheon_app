@@ -1,8 +1,19 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  experimental: {
-    esmExternals: true, // ESM 모듈을 외부 의존성으로 사용하도록 설정
-  },
-};
+const withPWA = require('next-pwa')({
+  dest: 'public',
+});
 
-module.exports = nextConfig;
+const nextConfig = {
+    reactStrictMode: true,
+  
+    async rewrites() {
+      return [
+        {
+          source: '/cha/:path*', // 클라이언트에서 호출할 경로
+          destination: 'http://www.khs.go.kr/cha/:path*', // 실제 API 서버
+        },
+      ];
+    },
+  };
+  
+  module.exports = withPWA(nextConfig);
