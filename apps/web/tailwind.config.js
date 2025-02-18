@@ -19,8 +19,7 @@ const config = {
         'extra-wide': '0.2em', // 간격
       },
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+    
         color_primary: "#002E62",
         color_secondry: "#004493",
         color_ready:'#006FEE',

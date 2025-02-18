@@ -12,7 +12,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="theme-color" content="#9aa7f9" />
         {/* 추가적인 메타 태그들 */}
       </head>
-      <body className=" font-pretendard text-foreground bg-background">
+      <body className=" font-pretendard ">
         <Providers >{children}</Providers></body>
     </html>
   );
