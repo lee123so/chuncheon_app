@@ -5,7 +5,6 @@ import { SwiperProps } from "swiper/react";
 // Import Swiper styles
 import "swiper/css";
 
-
 interface CustomSliderProps<T> extends SwiperProps {
   data: T[]; // 데이터 배열
   direction?: "horizontal" | "vertical"; // 슬라이드 방향
@@ -13,18 +12,18 @@ interface CustomSliderProps<T> extends SwiperProps {
   spaceBetween?: number; // 슬라이드 간의 간격
   autoplay?: boolean; // 자동 재생 여부
   customClass?: string; // 사용자 정의 클래스
-  renderSlide: ComponentType<{data: T}>; // 슬라이드 UI를 렌더링하는 함수
+  renderSlide: ComponentType<{ data: T }>; // 슬라이드 UI를 렌더링하는 함수
 }
 
 export default function CustomSlider<T>({
   data,
-  direction ,
-  slidesPerView ,
-  spaceBetween ,
+  direction,
+  slidesPerView,
+  spaceBetween,
   autoplay = false,
   customClass = "",
-  renderSlide:RenderSlideComponent, // 슬라이드 UI를 외부에서 정의
-}:CustomSliderProps<T>) {
+  renderSlide: RenderSlideComponent, // 슬라이드 UI를 외부에서 정의
+}: CustomSliderProps<T>) {
   return (
     <Swiper
       modules={[Scrollbar, A11y, Autoplay]}
@@ -37,7 +36,7 @@ export default function CustomSlider<T>({
     >
       {data.map((item, index) => (
         <SwiperSlide key={index}>
-          <RenderSlideComponent data={item}/>
+          <RenderSlideComponent data={item} />
         </SwiperSlide>
       ))}
     </Swiper>

@@ -1,9 +1,11 @@
 import { heroui } from '@heroui/theme';
+import { hero_config } from './src/config/hero_config';
+
 /** @type {import('tailwindcss').Config} */
 const config = {
   content: [
-    './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
 "./node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}", 
 './node_modules/@heroui/theme/dist/components/(button|snippet|code|input).js'
 
@@ -39,7 +41,7 @@ const config = {
     },
   },
   darkMode: 'class',
-  plugins: [heroui()],
+  plugins: [heroui(hero_config)],
 };
 
 export default config;
