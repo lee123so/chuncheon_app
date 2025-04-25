@@ -3,7 +3,7 @@ import { Card, CardBody, CardFooter,Image } from "@heroui/react";
 export default function ImageCard({data}:any) {
 
   return (
-        <Card  isPressable shadow="none" className="w-full" onPress={() => console.log("item pressed")}>
+        <Card  isPressable shadow="sm" className="w-full" onPress={() => console.log("item pressed")}>
           <CardBody className="overflow-visible p-0">
             <Image
               alt={data.title}
