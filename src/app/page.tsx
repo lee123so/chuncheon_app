@@ -8,7 +8,10 @@ const App = () => {
 
   // Detect if the device is iOS
   const isIos = () => {
-    const userAgent = typeof window !== "undefined" ? window.navigator.userAgent.toLowerCase() : "";
+    const userAgent =
+      typeof window !== "undefined"
+        ? window.navigator.userAgent.toLowerCase()
+        : "";
     return /iphone|ipad|ipod/.test(userAgent);
   };
 
@@ -25,16 +28,16 @@ const App = () => {
     if (isIos() && !isInStandaloneMode()) {
       setShowInstallMessage(true);
     }
-    redirect('/user')
+    redirect("/home");
   }, []);
 
   return (
     <>
-    
       {showInstallMessage && (
         <div className="fixed bottom-0 left-0 right-0 bg-blue-500 text-white text-center p-4">
           <p>
-            설치하려면 Safari에서 공유 버튼을 눌러 "홈 화면에 추가"를 선택하세요.
+            설치하려면 Safari에서 공유 버튼을 눌러 "홈 화면에 추가"를
+            선택하세요.
           </p>
         </div>
       )}

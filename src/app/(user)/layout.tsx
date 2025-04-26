@@ -10,7 +10,7 @@ export default function RootLayout({
   return (
     <div className="flex">
       {/* <div>flex</div> */}
-      <div className="max-w-md w-full  min-h-dvh p-4 relative bg-color_light dark:bg-gray-950">
+      <div className="max-w-md w-full  min-h-dvh p-4 relative ">
         {children}
         {/* Footer */}
         <BottomNav />

@@ -2,11 +2,12 @@
 import React, { useState } from "react";
 import { Form, Input, Button } from "@heroui/react";
 import { Divider } from "@heroui/divider";
+import Image from "next/image";
 export default function LoginForm() {
   const [action, setAction] = useState<string>("");
 
   return (
-    <div className="flex justify-center ">
+    <div className="flex justify-center  w-full">
       <Form
         className="w-full items-center
          flex flex-col gap-4"
@@ -37,11 +38,25 @@ export default function LoginForm() {
           placeholder="비밀번호를 입력해주세요."
           type="password"
         />
-        <div className=" w-full flex flex-col gap-2">
+
+        <div className=" w-full flex pt-10 flex-col gap-2">
           <Button color="primary" fullWidth type="submit">
             이메일로 로그인
           </Button>
-          <Button type="reset" fullWidth variant="flat">
+          <Button
+            type="reset"
+            className="bg-[#FEE500] font-semibold"
+            fullWidth
+            variant="flat"
+            startContent={
+              <Image
+                src="/kakao.svg"
+                alt="카카오 로그인"
+                width={15}
+                height={15}
+              />
+            }
+          >
             카카오 로그인
           </Button>
         </div>
