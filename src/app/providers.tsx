@@ -25,7 +25,9 @@ export function Providers({ children, themeProps }: ProvidersProps) {
 
   return (
     <HeroUIProvider navigate={router.push}>
-      <NextThemesProvider  attribute="class" defaultTheme="dark">{children}</NextThemesProvider>
+      <NextThemesProvider attribute="class" defaultTheme="dark">
+        {children}
+      </NextThemesProvider>
     </HeroUIProvider>
   );
 }

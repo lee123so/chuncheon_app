@@ -40,22 +40,22 @@ export default function LoginForm() {
         />
 
         <div className=" w-full flex pt-10 flex-col gap-2">
-          <Button color="primary" fullWidth type="submit">
+          <Button fullWidth color="primary" type="submit">
             이메일로 로그인
           </Button>
           <Button
-            type="reset"
-            className="bg-[#FEE500] font-semibold"
             fullWidth
-            variant="flat"
+            className="bg-[#FEE500] font-semibold"
             startContent={
               <Image
-                src="/kakao.svg"
                 alt="카카오 로그인"
-                width={15}
                 height={15}
+                src="/kakao.svg"
+                width={15}
               />
             }
+            type="reset"
+            variant="flat"
           >
             카카오 로그인
           </Button>
@@ -63,7 +63,7 @@ export default function LoginForm() {
         <small>아직 회원이 아니신가요?</small>
         <Divider />
         <div className="flex w-full justify-center gap-2">
-          <Button type="reset" fullWidth variant="flat">
+          <Button fullWidth type="reset" variant="flat">
             회원가입
           </Button>
         </div>

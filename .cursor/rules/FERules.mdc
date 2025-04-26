@@ -38,7 +38,7 @@ alwaysApply: false
     "quotes": ["error", "single"],
 
     "prettier-settings": {
-      "singleQuote": true,
+      "singleQuote": false,
       "semi": false,
       "tabWidth": 2,
       "trailingComma": "none",
