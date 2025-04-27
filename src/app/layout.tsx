@@ -8,13 +8,11 @@ export default function RootLayout({
   return (
     <html suppressHydrationWarning lang="ko">
       <head>
-        {/* manifest.json 파일 연결 */}
         <link
           rel="manifest"
           href="/manifest.json"
           crossOrigin="use-credentials"
         ></link>
-        {/* 테마 색상 설정 */}
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover"
