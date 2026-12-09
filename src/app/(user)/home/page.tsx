@@ -155,7 +155,7 @@ export default function MobileView() {
                 className="flex items-center gap-0.5 text-xs text-gray-400"
                 href="/board"
               >
-                사진 게시판 <RightArrowIcon />
+                사진첩 <RightArrowIcon />
               </Link>
             </div>
             <div>
