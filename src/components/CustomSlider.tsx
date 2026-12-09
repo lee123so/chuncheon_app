@@ -22,6 +22,7 @@ export default function CustomSlider<T>({
   spaceBetween,
   autoplay = false,
   customClass = "",
+  breakpoints,
   renderSlide: RenderSlideComponent, // 슬라이드 UI를 외부에서 정의
 }: CustomSliderProps<T>) {
   return (
@@ -30,6 +31,7 @@ export default function CustomSlider<T>({
       spaceBetween={spaceBetween}
       direction={direction}
       slidesPerView={slidesPerView}
+      breakpoints={breakpoints}
       className={`w-full ${customClass}`}
       autoplay={autoplay}
       scrollbar={{ draggable: true }}

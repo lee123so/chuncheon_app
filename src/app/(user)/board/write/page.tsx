@@ -102,7 +102,7 @@ function PhotoUploadForm() {
   };
 
   return (
-    <form className="flex flex-col gap-4 pb-4" onSubmit={handleSubmit}>
+    <form className="mx-auto flex max-w-2xl flex-col gap-4 pb-4" onSubmit={handleSubmit}>
       <BoardHeader backHref={albumHref} title="사진 올리기" />
       {album && (
         <p className="-mt-2 text-sm text-default-500">

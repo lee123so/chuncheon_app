@@ -30,7 +30,7 @@ export default function PhotoDetailPage() {
   }, [id]);
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-3xl pb-4">
       <BoardHeader
         backHref={`/board/albums/${photo?.albumId ?? ETC_ALBUM_ID}`}
         title="사진"

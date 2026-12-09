@@ -29,7 +29,7 @@ export default function AlbumListPage() {
   }, []);
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-3xl pb-4">
       <BoardHeader
         action={
           <Button
@@ -75,7 +75,7 @@ export default function AlbumListPage() {
         </div>
       )}
 
-      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5">
+      <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 md:grid-cols-3 lg:grid-cols-4">
         {albumList.map((album) => (
           <li key={album.id}>
             <Link className="block" href={`/board/albums/${album.id}`}>

@@ -46,7 +46,7 @@ export default function AlbumDetailPage() {
   const hasAlbum = Boolean(album) || id === ETC_ALBUM_ID;
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-3xl pb-4">
       <BoardHeader
         action={
           hasAlbum && (
@@ -107,7 +107,7 @@ export default function AlbumDetailPage() {
         </div>
       )}
 
-      <ul className="mt-4 grid grid-cols-3 gap-1">
+      <ul className="mt-4 grid grid-cols-3 gap-1 md:grid-cols-4 lg:grid-cols-5">
         {photoList.map((photo) => (
           <li key={photo.id}>
             <Link

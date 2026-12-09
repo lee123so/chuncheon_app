@@ -49,7 +49,7 @@ export default function IosInstallBanner() {
   return (
     <div
       aria-label="앱 설치 안내"
-      className="fixed left-0 right-0 z-50 mx-auto max-w-md px-4"
+      className="fixed left-0 right-0 z-50 mx-auto max-w-md px-4 md:max-w-xl"
       role="dialog"
       style={{ bottom: "calc(env(safe-area-inset-bottom) + 4.8rem)" }}
     >
