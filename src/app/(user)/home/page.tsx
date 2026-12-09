@@ -2,7 +2,6 @@
 
 import BottomNav from "@/components/common/NavBar";
 import RankSlider from "@/components/RankingSlider";
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import WeatherCard from "@/components/WeatherCard";
 import { InformationCircleIcon } from "@heroicons/react/24/outline";
 import {
@@ -37,7 +36,6 @@ export default function MobileView() {
           <Logo width={28} height={28} />
           <h1 className="text-lg font-bold">춘천교회 청년회</h1>
         </div>
-        <ThemeSwitcher />
       </header>
       {/* Search Section */}
       <Section>
