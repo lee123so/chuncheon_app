@@ -67,7 +67,7 @@ export default function BoardWritePage() {
   };
 
   return (
-    <form className="flex flex-col gap-4 pb-4" onSubmit={handleSubmit}>
+    <form className="mx-auto flex max-w-2xl flex-col gap-4 pb-4" onSubmit={handleSubmit}>
       <header className="flex items-center gap-1 py-2">
         <Link aria-label="목록으로" className="p-1 -ml-1" href="/board">
           <ChevronLeftIcon className="size-5" />
