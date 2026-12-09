@@ -1,4 +1,3 @@
-// app/components/ThemeSwitcher.tsx
 "use client";
 
 import { Switch } from "@heroui/switch";
@@ -8,31 +7,21 @@ import { useEffect, useState } from "react";
 import { MoonIcon, SunIcon } from "@/config/icons";
 
 export function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme();
-  const [isSelected, setIsSelected] = useState(true);
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
 
-  const onChange = (e: boolean) => {
-    setIsSelected(e);
-    if (e) {
-      setTheme("dark");
-    } else {
-      setTheme("light");
-    }
-  };
-
-  useEffect(() => {
-    console.log(theme);
-  }, []);
+  // 서버 렌더링 때는 테마를 알 수 없어서, 마운트된 뒤에 실제 테마를 보여 줘요.
+  useEffect(() => setMounted(true), []);
 
   return (
     <Switch
-      defaultSelected
+      aria-label="다크 모드"
       color="success"
       endContent={<MoonIcon />}
-      isSelected={isSelected}
+      isSelected={mounted ? resolvedTheme === "dark" : true}
       size="lg"
       startContent={<SunIcon />}
-      onValueChange={(e) => onChange(e)}
+      onValueChange={(dark) => setTheme(dark ? "dark" : "light")}
     />
   );
 }

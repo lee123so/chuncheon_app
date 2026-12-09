@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Avatar, Card, CardBody } from "@heroui/react";
 
 import PageHeader from "@/components/common/PageHeader";
+import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import Section from "@/components/ui/Section";
 import { RightArrowIcon } from "@/config/icons";
 import { profile } from "@/data/sample";
@@ -65,6 +66,28 @@ export default function ProfilePage() {
       </Section>
 
       <Section>
+        <p className="py-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+          설정
+        </p>
+        <Card className="w-full">
+          <CardBody className="flex flex-row items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-800 dark:text-gray-50">
+                다크 모드
+              </p>
+              <span className="text-xs font-light text-color_text_highlight">
+                끄면 라이트 모드로 바뀌어요.
+              </span>
+            </div>
+            <ThemeSwitcher />
+          </CardBody>
+        </Card>
+      </Section>
+
+      <Section>
+        <p className="py-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+          계정
+        </p>
         <Card className="w-full">
           <CardBody className="py-1">
             <ul className="flex flex-col divide-y divide-gray-100 dark:divide-slate-800">

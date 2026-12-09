@@ -1,7 +1,5 @@
 "use client";
 
-import { ThemeSwitcher } from "@/components/ThemeSwitcher";
-
 export default function PageHeader({
   title,
   description,
@@ -19,7 +17,6 @@ export default function PageHeader({
           </p>
         )}
       </div>
-      <ThemeSwitcher />
     </header>
   );
 }
