@@ -1,73 +1,122 @@
 "use client";
+
 import React, { useState } from "react";
-import { Form, Input, Button } from "@heroui/react";
-import { Divider } from "@heroui/divider";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button, Divider, Form, Input } from "@heroui/react";
+
+import { isMemberConnected, loginApi } from "@/apis/memberApi";
+
 export default function LoginForm() {
-  const [action, setAction] = useState<string>("");
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      await loginApi(
+        String(formData.get("email")),
+        String(formData.get("password")),
+      );
+      router.push("/home");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "로그인하지 못했어요.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <div className="flex justify-center  w-full">
-      <Form
-        className="w-full items-center
-         flex flex-col gap-4"
-        onReset={() => setAction("reset")}
-        onSubmit={(e) => {
-          e.preventDefault();
-          let data = Object.fromEntries(new FormData(e.currentTarget));
+    <Form
+      className="flex w-full flex-col gap-5"
+      validationBehavior="native"
+      onSubmit={handleSubmit}
+    >
+      <Input
+        isRequired
+        autoComplete="email"
+        errorMessage="이메일을 정확히 입력해주세요."
+        label="이메일"
+        labelPlacement="outside"
+        name="email"
+        placeholder="you@example.com"
+        radius="sm"
+        size="lg"
+        type="email"
+      />
+      <Input
+        isRequired
+        autoComplete="current-password"
+        errorMessage="비밀번호를 입력해주세요."
+        label="비밀번호"
+        labelPlacement="outside"
+        name="password"
+        placeholder="비밀번호를 입력해주세요"
+        radius="sm"
+        size="lg"
+        type="password"
+      />
 
-          setAction(`submit ${JSON.stringify(data)}`);
-        }}
+      {errorMessage && (
+        <p className="w-full rounded-medium bg-danger-50 px-3 py-2 text-sm text-danger">
+          {errorMessage}
+        </p>
+      )}
+
+      <div className="mt-3 flex w-full flex-col gap-2">
+        <Button
+          fullWidth
+          color="primary"
+          isLoading={isLoading}
+          radius="sm"
+          size="lg"
+          type="submit"
+        >
+          로그인
+        </Button>
+        <Button
+          fullWidth
+          isDisabled
+          className="bg-[#FEE500] font-semibold text-black/85"
+          radius="sm"
+          size="lg"
+          startContent={
+            <Image alt="" height={16} src="/kakao.svg" width={16} />
+          }
+        >
+          카카오 로그인 (준비 중)
+        </Button>
+      </div>
+
+      <div className="mt-4 flex w-full items-center gap-3">
+        <Divider className="flex-1" />
+        <span className="text-xs text-zinc-400">아직 회원이 아니신가요?</span>
+        <Divider className="flex-1" />
+      </div>
+      <Button
+        fullWidth
+        as={Link}
+        href="/auth/registration"
+        radius="sm"
+        size="lg"
+        variant="bordered"
       >
-        <Input
-          isRequired
-          errorMessage="Please enter a valid username"
-          label="아이디"
-          labelPlacement="outside"
-          name="username"
-          placeholder="아이디를 입력해주세요."
-          type="text"
-        />
+        회원가입
+      </Button>
 
-        <Input
-          isRequired
-          errorMessage="Please enter a valid email"
-          label="비밀번호"
-          labelPlacement="outside"
-          name="password"
-          placeholder="비밀번호를 입력해주세요."
-          type="password"
-        />
-
-        <div className=" w-full flex pt-10 flex-col gap-2">
-          <Button fullWidth color="primary" type="submit">
-            이메일로 로그인
-          </Button>
-          <Button
-            fullWidth
-            className="bg-[#FEE500] font-semibold"
-            startContent={
-              <Image
-                alt="카카오 로그인"
-                height={15}
-                src="/kakao.svg"
-                width={15}
-              />
-            }
-            type="reset"
-            variant="flat"
-          >
-            카카오 로그인
-          </Button>
-        </div>
-        <small>아직 회원이 아니신가요?</small>
-        <Divider />
-        <div className="flex w-full justify-center gap-2">
-          <Button fullWidth type="reset" variant="flat">
-            회원가입
-          </Button>
-        </div>
-      </Form>
-    </div>
+      {!isMemberConnected && (
+        <p className="w-full text-center text-xs text-zinc-400">
+          체험 모드: 가입 정보가 이 기기에만 저장돼요.
+        </p>
+      )}
+    </Form>
   );
 }

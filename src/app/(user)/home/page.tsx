@@ -28,6 +28,7 @@ import Link from "next/link";
 import { imageList, rankData } from "@/data/test";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
+import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
 export default function MobileView() {
   return (
     <div className="">
@@ -59,6 +60,10 @@ export default function MobileView() {
             icon={<CheckSubIcon2 />}
           />
         </div>
+      </Section>
+
+      <Section>
+        <SalvationBirthdayCard />
       </Section>
 
       <Section>
