@@ -46,7 +46,7 @@ export default function AlbumCreatePage() {
   };
 
   return (
-    <form className="flex flex-col gap-4 pb-4" onSubmit={handleSubmit}>
+    <form className="mx-auto flex max-w-2xl flex-col gap-4 pb-4" onSubmit={handleSubmit}>
       <BoardHeader backHref="/board" title="앨범 만들기" />
       <Input
         isRequired
