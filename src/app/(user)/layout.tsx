@@ -15,7 +15,7 @@ export default function RootLayout({
   return (
     <div className="flex">
       {/* <div>flex</div> */}
-      <div className="max-w-md w-full  min-h-dvh p-4 relative ">
+      <div className="relative mx-auto min-h-dvh w-full max-w-md p-4 md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
         {children}
         <IosInstallBanner />
         {/* Footer */}
