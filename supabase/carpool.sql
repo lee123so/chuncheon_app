@@ -17,15 +17,19 @@ create table if not exists public.carpool_plans (
 alter table public.carpool_plans enable row level security;
 
 -- 게시된 편성표는 누구나 볼 수 있습니다.
+drop policy if exists "게시된 차량편성 읽기" on public.carpool_plans;
 create policy "게시된 차량편성 읽기" on public.carpool_plans
   for select using (is_published or auth.uid() is not null);
 
 -- 아직 관리자 권한(역할)이 없어서 로그인한 회원이면 누구나 편성을 저장할 수 있습니다.
 -- 관리자 역할이 생기면 아래 세 정책을 관리자만으로 좁혀 주세요.
+drop policy if exists "로그인 회원 차량편성 만들기" on public.carpool_plans;
 create policy "로그인 회원 차량편성 만들기" on public.carpool_plans
   for insert with check (auth.uid() is not null);
+drop policy if exists "로그인 회원 차량편성 고치기" on public.carpool_plans;
 create policy "로그인 회원 차량편성 고치기" on public.carpool_plans
   for update using (auth.uid() is not null);
+drop policy if exists "로그인 회원 차량편성 지우기" on public.carpool_plans;
 create policy "로그인 회원 차량편성 지우기" on public.carpool_plans
   for delete using (auth.uid() is not null);
 

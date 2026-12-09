@@ -17,5 +17,6 @@ create table if not exists public.notices (
 alter table public.notices enable row level security;
 
 -- 앱에서는 읽기만 합니다. 쓰기는 대시보드(관리자)에서만 할 수 있어요.
+drop policy if exists "누구나 공지 읽기" on public.notices;
 create policy "누구나 공지 읽기" on public.notices
   for select using (true);

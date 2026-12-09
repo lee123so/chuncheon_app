@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  ChangeEvent,
-  FormEvent,
-  Suspense,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { ChangeEvent, FormEvent, Suspense, useEffect, useRef, useState } from "react";
+
+import { getSession } from "@/apis/supabaseAuth";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Input, Textarea } from "@heroui/react";
 import { CameraIcon, XMarkIcon } from "@heroicons/react/24/solid";
@@ -34,6 +29,13 @@ function PhotoUploadForm() {
   const [album, setAlbum] = useState<PhotoAlbum | null>(null);
   const [selectedList, setSelectedList] = useState<SelectedPhoto[]>([]);
   const [author, setAuthor] = useState("");
+
+  // 로그인했으면 이름을 미리 채워 둔다.
+  useEffect(() => {
+    const name = getSession()?.name;
+
+    if (name) setAuthor((prev) => prev || name);
+  }, []);
   const [caption, setCaption] = useState("");
   const [doneCount, setDoneCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);

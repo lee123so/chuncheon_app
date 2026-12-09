@@ -1,3 +1,4 @@
+import { getAuthHeaders } from "@/apis/supabaseAuth";
 /**
  * 차량편성(카풀) API
  *
@@ -46,7 +47,6 @@ const TABLE_NAME = "carpool_plans";
 const LOCAL_PLAN_KEY = "chuncheon-carpool-plans";
 /** 회원가입 화면(체험 모드)이 가입자를 저장하는 곳 */
 const LOCAL_MEMBER_KEY = "chuncheon-members";
-const SESSION_KEY = "chuncheon-session";
 const DEFAULT_SEATS = 5;
 
 export const isCarpoolConnected = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
@@ -84,23 +84,8 @@ type MemberRow = {
   car_seats: number | null;
 };
 
-const getAccessToken = () => {
-  if (typeof window === "undefined") return "";
-  try {
-    const session = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
-
-    return String(session?.accessToken ?? "");
-  } catch {
-    return "";
-  }
-};
-
-/** 로그인한 사람이면 그 토큰으로, 아니면 익명 키로 요청한다. */
-const getHeaders = (extra: Record<string, string> = {}) => ({
-  apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${getAccessToken() || SUPABASE_ANON_KEY}`,
-  ...extra,
-});
+/** 로그인한 사람이면 그 토큰으로(만료되면 자동 갱신), 아니면 익명 키로 요청한다. */
+const getHeaders = (extra: Record<string, string> = {}) => getAuthHeaders(extra);
 
 const toPlan = (row: PlanRow): CarpoolPlan => ({
   id: String(row.id),
@@ -165,7 +150,7 @@ export const fetchCarpoolMemberListApi = async (): Promise<{
     `${SUPABASE_URL}/rest/v1/rpc/carpool_member_list`,
     {
       method: "POST",
-      headers: getHeaders({ "Content-Type": "application/json" }),
+      headers: await getHeaders({ "Content-Type": "application/json" }),
       body: "{}",
       cache: "no-store",
     },
@@ -196,7 +181,7 @@ export const fetchCarpoolPlanListApi = async (): Promise<CarpoolPlan[]> => {
 
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&order=service_date.desc`,
-    { headers: getHeaders(), cache: "no-store" },
+    { headers: await getHeaders(), cache: "no-store" },
   );
 
   if (!response.ok) throw new Error("차량편성을 불러오지 못했어요.");
@@ -218,7 +203,7 @@ export const fetchPublishedCarpoolPlanListApi = async (): Promise<
 
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&is_published=eq.true&order=service_date.desc`,
-    { headers: getHeaders(), cache: "no-store" },
+    { headers: await getHeaders(), cache: "no-store" },
   );
 
   if (!response.ok) throw new Error("차량편성을 불러오지 못했어요.");
@@ -259,7 +244,7 @@ export const saveCarpoolPlanApi = async (
 
   const response = await fetch(url, {
     method: draft.id ? "PATCH" : "POST",
-    headers: getHeaders({
+    headers: await getHeaders({
       "Content-Type": "application/json",
       Prefer: "return=representation",
     }),
@@ -282,7 +267,7 @@ export const deleteCarpoolPlanApi = async (id: string) => {
 
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?id=eq.${encodeURIComponent(id)}`,
-    { method: "DELETE", headers: getHeaders() },
+    { method: "DELETE", headers: await getHeaders() },
   );
 
   if (!response.ok) throw new Error("차량편성을 지우지 못했어요.");

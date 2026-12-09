@@ -15,8 +15,10 @@ alter table public.prayer_requests enable row level security;
 
 -- 지금은 로그인 기능이 없어서 누구나 읽고 쓸 수 있게 둡니다.
 -- 로그인이 생기면 insert 정책을 로그인한 사람으로 좁혀 주세요.
+drop policy if exists "누구나 기도부탁 읽기" on public.prayer_requests;
 create policy "누구나 기도부탁 읽기" on public.prayer_requests
   for select using (true);
+drop policy if exists "누구나 기도부탁 쓰기" on public.prayer_requests;
 create policy "누구나 기도부탁 쓰기" on public.prayer_requests
   for insert with check (pray_count = 0);
 
