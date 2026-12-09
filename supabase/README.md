@@ -14,3 +14,14 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 ```
 
 로컬에서 쓸 때는 같은 두 줄을 `.env.local` 에 넣으면 됩니다.
+
+## 회원가입 · 로그인 연결하기
+
+같은 Supabase 프로젝트를 그대로 씁니다. 새 계정이나 새 환경변수는 필요 없어요.
+
+1. **SQL Editor** 에 `supabase/members.sql` 내용을 붙여넣고 **Run**.
+2. (선택) **Authentication > Sign In / Providers > Email** 에서 `Confirm email` 을 끄면
+   가입하자마자 바로 로그인할 수 있습니다. 켜 두면 가입 확인 메일의 링크를 눌러야 로그인됩니다.
+
+환경변수가 없으면 회원가입도 **체험 모드**로 동작해서, 가입 정보가 그 기기에만 저장됩니다.
+인적사항(연락처·생년월일·차량·결혼 여부)은 본인만 읽을 수 있게 막혀 있습니다.
