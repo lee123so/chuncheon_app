@@ -22,12 +22,12 @@ export default function LoginForm() {
     try {
       await loginApi(
         String(formData.get("email")),
-        String(formData.get("password"))
+        String(formData.get("password")),
       );
       router.push("/home");
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "로그인하지 못했어요."
+        error instanceof Error ? error.message : "로그인하지 못했어요.",
       );
     } finally {
       setIsLoading(false);

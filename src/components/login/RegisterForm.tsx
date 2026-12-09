@@ -108,16 +108,17 @@ export default function RegisterForm() {
         hasCar: hasCar === "yes",
         carSeats: hasCar === "yes" ? Number(carSeats) : null,
         maritalStatus,
+        salvationDate: String(formData.get("salvationDate") ?? ""),
       });
 
       setDoneMessage(
         result.isEmailConfirmationRequired
           ? "가입 확인 메일을 보냈어요. 메일의 링크를 누른 뒤 로그인해주세요."
-          : "가입이 끝났어요. 이제 로그인할 수 있어요."
+          : "가입이 끝났어요. 이제 로그인할 수 있어요.",
       );
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "가입하지 못했어요."
+        error instanceof Error ? error.message : "가입하지 못했어요.",
       );
     } finally {
       setIsLoading(false);
@@ -236,6 +237,16 @@ export default function RegisterForm() {
           radius="sm"
           type="date"
         />
+        <Input
+          description="모르면 비워 두셔도 돼요. 홈 화면 구원생월자에 이름이 나와요."
+          label="구원생일"
+          labelPlacement="outside"
+          max={new Date().toISOString().slice(0, 10)}
+          name="salvationDate"
+          placeholder="구원생일"
+          radius="sm"
+          type="date"
+        />
         <RadioGroup
           isRequired
           label="성별"
@@ -305,8 +316,8 @@ export default function RegisterForm() {
       </FormSection>
 
       <div className="w-full rounded-large bg-white/70 p-4 text-xs leading-relaxed text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
-        입력한 정보는 청년회 연락과 행사 준비에만 쓰이고, 본인만 볼 수
-        있어요.
+        입력한 정보는 청년회 연락과 행사 준비에만 쓰여요. 이름과 구원생일은 홈
+        화면 구원생월자에 보이고, 나머지는 본인만 볼 수 있어요.
         <Checkbox
           isRequired
           className="mt-2 block"

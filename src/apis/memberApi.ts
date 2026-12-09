@@ -22,6 +22,8 @@ export type MemberProfile = {
   hasCar: boolean;
   carSeats: number | null;
   maritalStatus: MaritalStatus;
+  /** 구원받은 날 (YYYY-MM-DD). 모르면 빈 문자열. */
+  salvationDate: string;
 };
 
 export type NewMember = MemberProfile & {
@@ -65,7 +67,7 @@ const getNormalizedEmail = (email: string) => email.trim().toLowerCase();
 const getPasswordHash = async (password: string) => {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(password)
+    new TextEncoder().encode(password),
   );
 
   return Array.from(new Uint8Array(digest))
@@ -103,7 +105,9 @@ export const logout = () => {
 const getErrorMessage = async (response: Response, fallback: string) => {
   try {
     const body = await response.json();
-    const raw = String(body.msg ?? body.error_description ?? body.message ?? "");
+    const raw = String(
+      body.msg ?? body.error_description ?? body.message ?? "",
+    );
 
     if (/already registered|already exists/i.test(raw)) {
       return "이미 가입된 이메일이에요.";
@@ -147,7 +151,7 @@ export const signUpApi = async ({
 
     localStorage.setItem(
       LOCAL_MEMBER_KEY,
-      JSON.stringify([...memberList, member])
+      JSON.stringify([...memberList, member]),
     );
 
     return { isEmailConfirmationRequired: false };
@@ -168,6 +172,7 @@ export const signUpApi = async ({
         has_car: profile.hasCar,
         car_seats: profile.carSeats,
         marital_status: profile.maritalStatus,
+        salvation_date: profile.salvationDate,
       },
     }),
   });
@@ -183,7 +188,7 @@ export const signUpApi = async ({
 
 export const loginApi = async (
   email: string,
-  password: string
+  password: string,
 ): Promise<MemberSession> => {
   const normalizedEmail = getNormalizedEmail(email);
 
@@ -191,7 +196,7 @@ export const loginApi = async (
     const passwordHash = await getPasswordHash(password);
     const member = getLocalMemberList().find(
       (item) =>
-        item.email === normalizedEmail && item.passwordHash === passwordHash
+        item.email === normalizedEmail && item.passwordHash === passwordHash,
     );
 
     if (!member) throw new Error("이메일 또는 비밀번호가 맞지 않아요.");
@@ -209,7 +214,7 @@ export const loginApi = async (
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ email: normalizedEmail, password }),
-    }
+    },
   );
 
   if (!response.ok) {
@@ -226,4 +231,87 @@ export const loginApi = async (
   setSession(session);
 
   return session;
+};
+
+export type SalvationBirthday = {
+  name: string;
+  month: number;
+  day: number;
+  /** 올해로 몇 주년인지 */
+  years: number;
+};
+
+/** 체험 모드에서 위젯이 비어 보이지 않게 보여 줄 샘플 */
+const SAMPLE_SALVATION_LIST = [
+  { name: "김요한", day: 3, yearsAgo: 5 },
+  { name: "박마리아", day: 11, yearsAgo: 12 },
+  { name: "이다윗", day: 18, yearsAgo: 2 },
+  { name: "최에스더", day: 27, yearsAgo: 8 },
+];
+
+const getYearsSince = (year: number, baseYear: number) =>
+  Math.max(baseYear - year, 0);
+
+/** 이번 달(또는 지정한 달)에 구원생일이 있는 사람 목록, 날짜순 */
+export const fetchSalvationBirthdayListApi = async (
+  baseDate: Date = new Date(),
+): Promise<SalvationBirthday[]> => {
+  const month = baseDate.getMonth() + 1;
+  const year = baseDate.getFullYear();
+
+  if (!isMemberConnected) {
+    const sampleList = SAMPLE_SALVATION_LIST.map((item) => ({
+      name: item.name,
+      month,
+      day: item.day,
+      years: item.yearsAgo,
+    }));
+    const memberList = getLocalMemberList()
+      .filter((member) => member.salvationDate)
+      .map((member) => {
+        const [salvationYear, salvationMonth, salvationDay] =
+          member.salvationDate.split("-").map(Number);
+
+        return {
+          name: member.name,
+          month: salvationMonth,
+          day: salvationDay,
+          years: getYearsSince(salvationYear, year),
+        };
+      })
+      .filter((item) => item.month === month);
+
+    return [...memberList, ...sampleList].sort((a, b) => a.day - b.day);
+  }
+
+  // 인적사항 테이블은 본인만 읽을 수 있어서, 이름과 날짜만 돌려주는 함수를 부른다.
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/rpc/salvation_birthdays_of_month`,
+    {
+      method: "POST",
+      headers: {
+        ...getHeaders(),
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify({ target_month: month }),
+    },
+  );
+
+  if (!response.ok) throw new Error("구원생월자를 불러오지 못했어요.");
+
+  const rowList: { name: string; salvation_date: string }[] =
+    await response.json();
+
+  return rowList.map((row) => {
+    const [salvationYear, , salvationDay] = row.salvation_date
+      .split("-")
+      .map(Number);
+
+    return {
+      name: row.name,
+      month,
+      day: salvationDay,
+      years: getYearsSince(salvationYear, year),
+    };
+  });
 };
