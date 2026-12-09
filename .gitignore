@@ -4,3 +4,9 @@ node_modules
 # pwa
 public/sw.js*
 public/workbox-*.js*
+# env files (keep secrets out of git)
+.env
+.env*.local
+
+# macOS
+.DS_Store
