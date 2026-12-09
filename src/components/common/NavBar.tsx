@@ -1,66 +1,134 @@
 "use client";
 
-import { Navbar, NavbarContent, NavbarItem } from "@heroui/react";
-// import { HomeIcon, CalendarIcon, CheckIcon, BookOpenIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { MegaphoneIcon, PhotoIcon } from "@heroicons/react/24/outline";
 
 import {
   BookIcon,
   CalenderIcon,
+  CarIcon,
   CheckIcon,
   HomeIcon,
+  Logo,
   UserIcon,
 } from "../../config/icons";
 
 const navItems = [
   { href: "/home", icon: <HomeIcon />, label: "홈" },
   { href: "/schedule", icon: <CalenderIcon />, label: "일정" },
+  { href: "/carpool", icon: <CarIcon />, label: "차량" },
   { href: "/attendance", icon: <CheckIcon />, label: "출석" },
   { href: "/bible", icon: <BookIcon />, label: "묵상" },
   { href: "/profile", icon: <UserIcon />, label: "내정보" },
 ];
 
+// 데스크톱 사이드바에만 추가로 보여 주는 메뉴
+const extraItems = [
+  {
+    href: "/notice",
+    icon: <MegaphoneIcon className="size-6" />,
+    label: "공지사항",
+  },
+  {
+    href: "/board",
+    icon: <PhotoIcon className="size-6" />,
+    label: "사진 게시판",
+  },
+];
+
+const isActive = (pathname: string, href: string) =>
+  pathname === href || pathname.startsWith(`${href}/`);
+
 export default function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <div style={{ height: `calc(env(safe-area-inset-bottom) + 4.2rem)` }}>
-      <Navbar
-        className="fixed bottom-0 max-w-md  left-0 w-full bg-white border-t shadow-lg"
-        position="static"
+    <>
+      {/* 휴대폰 · 태블릿: 하단 탭 */}
+      <div
+        className="lg:hidden"
+        style={{ height: `calc(env(safe-area-inset-bottom) + 4.2rem)` }}
       >
-        <NavbarContent className="flex justify-between w-full px-4">
-          {navItems.map((item) => (
-            <NavbarItem key={item.href} className="flex-1 text-center">
-              <Link
-                className="flex flex-col gap-1 items-center text-gray-500"
-                href={item.href}
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t bg-white shadow-lg dark:border-slate-800 dark:bg-black"
+          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          <ul className="mx-auto flex h-16 w-full max-w-md items-center justify-between px-2 md:max-w-xl">
+            {navItems.map((item) => {
+              const active = isActive(pathname, item.href);
+
+              return (
+                <li key={item.href} className="flex-1 text-center">
+                  <Link
+                    className="flex flex-col items-center gap-1"
+                    href={item.href}
+                  >
+                    <span
+                      className={clsx(
+                        "text-lg",
+                        active ? "text-blue-500" : "text-gray-400",
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                    <span
+                      className={clsx(
+                        "text-xs",
+                        active ? "font-bold text-blue-500" : "text-gray-400",
+                      )}
+                    >
+                      {item.label}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+
+      {/* 데스크톱: 왼쪽 사이드바 */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-white px-4 py-8 dark:border-slate-800 dark:bg-black lg:flex">
+        <Link
+          className="flex items-end gap-1 px-3 pb-8 text-[#005197]"
+          href="/home"
+        >
+          <Logo height={28} width={28} />
+          <span className="text-lg font-bold">춘천교회 청년회</span>
+        </Link>
+        <ul className="flex flex-col gap-1">
+          {[...navItems, ...extraItems].map((item, i) => {
+            const active = isActive(pathname, item.href);
+
+            return (
+              <li
+                key={item.href}
+                className={clsx(
+                  i === navItems.length &&
+                    "mt-3 border-t border-gray-100 pt-3 dark:border-slate-800",
+                )}
               >
-                <span
+                <Link
                   className={clsx(
-                    "text-lg",
-                    pathname === item.href ? "text-blue-500" : "text-gray-400"
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+                    active
+                      ? "bg-blue-50 font-bold text-blue-600 dark:bg-slate-800 dark:text-blue-300"
+                      : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-900",
                   )}
+                  href={item.href}
                 >
-                  {item.icon}
-                </span>
-                <span
-                  className={clsx(
-                    "text-xs",
-                    pathname === item.href
-                      ? "font-bold text-blue-500"
-                      : "text-gray-400"
-                  )}
-                >
+                  <span className="flex size-6 items-center justify-center">
+                    {item.icon}
+                  </span>
                   {item.label}
-                </span>
-              </Link>
-            </NavbarItem>
-          ))}
-        </NavbarContent>
-      </Navbar>
-    </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </aside>
+    </>
   );
 }
