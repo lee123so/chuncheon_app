@@ -6,6 +6,7 @@ const config = {
   content: [
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/data/**/*.{js,ts,jsx,tsx}',
 "./node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}", 
 './node_modules/@heroui/theme/dist/components/(button|snippet|code|input).js'
 
