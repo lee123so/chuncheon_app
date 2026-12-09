@@ -81,7 +81,7 @@ export default function BoardPage() {
         </div>
       )}
 
-      <ul className="mt-4 grid grid-cols-2 gap-3">
+      <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 lg:gap-4">
         {postList.map((post) => (
           <li key={post.id}>
             <Card
@@ -95,7 +95,7 @@ export default function BoardPage() {
                 <Image
                   removeWrapper
                   alt={post.title}
-                  className="h-[140px] w-full object-cover"
+                  className="aspect-[4/3] h-auto w-full object-cover"
                   radius="lg"
                   src={post.imageUrl}
                 />

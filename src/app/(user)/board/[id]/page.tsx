@@ -26,7 +26,7 @@ export default function BoardDetailPage() {
   }, [id]);
 
   return (
-    <div className="pb-4">
+    <div className="mx-auto max-w-3xl pb-4">
       <header className="flex items-center gap-1 py-2">
         <Link aria-label="목록으로" className="p-1 -ml-1" href="/board">
           <ChevronLeftIcon className="size-5" />
