@@ -8,6 +8,7 @@ import { MegaphoneIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import {
   BookIcon,
   CalenderIcon,
+  CarIcon,
   CheckIcon,
   HomeIcon,
   Logo,
@@ -17,6 +18,7 @@ import {
 const navItems = [
   { href: "/home", icon: <HomeIcon />, label: "홈" },
   { href: "/schedule", icon: <CalenderIcon />, label: "일정" },
+  { href: "/carpool", icon: <CarIcon />, label: "차량" },
   { href: "/attendance", icon: <CheckIcon />, label: "출석" },
   { href: "/bible", icon: <BookIcon />, label: "묵상" },
   { href: "/profile", icon: <UserIcon />, label: "내정보" },
@@ -53,7 +55,7 @@ export default function BottomNav() {
           className="fixed inset-x-0 bottom-0 z-40 border-t bg-white shadow-lg dark:border-slate-800 dark:bg-black"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <ul className="mx-auto flex h-16 w-full max-w-md items-center justify-between px-4 md:max-w-xl">
+          <ul className="mx-auto flex h-16 w-full max-w-md items-center justify-between px-2 md:max-w-xl">
             {navItems.map((item) => {
               const active = isActive(pathname, item.href);
 

@@ -388,3 +388,21 @@ export const ArrowRightIcon = ({ fill = "currentColor", ...props }) => {
     </svg>
   );
 };
+
+export const CarIcon: React.FC<IconSvgProps> = ({
+  size = 24,
+  width,
+  height,
+  ...props
+}) => (
+  <svg
+    {...props}
+    fill="currentColor"
+    height="24"
+    viewBox="0 0 24 24"
+    width="24"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path d="M5.2 6.4C5.6 5 6.9 4 8.4 4h7.2c1.5 0 2.8 1 3.2 2.4l1.1 3.8c1.2.4 2.1 1.6 2.1 2.9V17c0 .8-.6 1.5-1.4 1.5H20v1c0 .8-.7 1.5-1.5 1.5s-1.5-.7-1.5-1.5v-1H7v1c0 .8-.7 1.5-1.5 1.5S4 20.3 4 19.5v-1h-.6C2.6 18.5 2 17.8 2 17v-3.9c0-1.3.9-2.5 2.1-2.9l1.1-3.8Zm1.9 3.6h9.8l-.8-3c-.1-.4-.5-.6-.9-.6H8.8c-.4 0-.8.2-.9.6l-.8 3ZM6.5 15.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" />
+  </svg>
+);
