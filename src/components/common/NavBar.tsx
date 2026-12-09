@@ -9,6 +9,7 @@ import clsx from "clsx";
 import {
   BookIcon,
   CalenderIcon,
+  CarIcon,
   CheckIcon,
   HomeIcon,
   UserIcon,
@@ -17,6 +18,7 @@ import {
 const navItems = [
   { href: "/home", icon: <HomeIcon />, label: "홈" },
   { href: "/schedule", icon: <CalenderIcon />, label: "일정" },
+  { href: "/carpool", icon: <CarIcon />, label: "차량" },
   { href: "/attendance", icon: <CheckIcon />, label: "출석" },
   { href: "/bible", icon: <BookIcon />, label: "묵상" },
   { href: "/profile", icon: <UserIcon />, label: "내정보" },
@@ -31,7 +33,7 @@ export default function BottomNav() {
         className="fixed bottom-0 max-w-md  left-0 w-full bg-white border-t shadow-lg"
         position="static"
       >
-        <NavbarContent className="flex justify-between w-full px-4">
+        <NavbarContent className="flex justify-between w-full px-2">
           {navItems.map((item) => (
             <NavbarItem key={item.href} className="flex-1 text-center">
               <Link
@@ -41,7 +43,7 @@ export default function BottomNav() {
                 <span
                   className={clsx(
                     "text-lg",
-                    pathname === item.href ? "text-blue-500" : "text-gray-400"
+                    pathname === item.href ? "text-blue-500" : "text-gray-400",
                   )}
                 >
                   {item.icon}
@@ -51,7 +53,7 @@ export default function BottomNav() {
                     "text-xs",
                     pathname === item.href
                       ? "font-bold text-blue-500"
-                      : "text-gray-400"
+                      : "text-gray-400",
                   )}
                 >
                   {item.label}
