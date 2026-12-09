@@ -14,3 +14,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 ```
 
 로컬에서 쓸 때는 같은 두 줄을 `.env.local` 에 넣으면 됩니다.
+
+## 기도부탁 게시판
+
+같은 Supabase 프로젝트의 **SQL Editor** 에 `supabase/prayer.sql` 내용을 붙여넣고 **Run** 하면 됩니다.
+환경변수는 사진 게시판과 같은 두 줄을 그대로 씁니다.

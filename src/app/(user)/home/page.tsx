@@ -138,6 +138,24 @@ export default function MobileView() {
         </Card>
       </Section>
       <Section>
+        <Link
+          className="flex items-center justify-between rounded-2xl bg-blue-50 px-4 py-3 dark:bg-slate-800"
+          href="/prayer"
+        >
+          <div>
+            <p className="text-sm font-semibold text-[#005197] dark:text-blue-300">
+              기도부탁
+            </p>
+            <p className="text-xs text-default-500">
+              서로의 기도제목을 나누고 함께 기도해요.
+            </p>
+          </div>
+          <span className="text-gray-400">
+            <RightArrowIcon />
+          </span>
+        </Link>
+      </Section>
+      <Section>
         <div className="flex items-center justify-between py-4">
           <p className="text-sm font-semibold text-color_text_sub">부서 후기</p>
           <Link
