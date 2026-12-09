@@ -25,8 +25,10 @@ alter table public.member_profiles enable row level security;
 
 -- 개인정보라서 본인 것만 읽고 고칠 수 있습니다.
 -- (임원이 명단을 봐야 하면 그때 관리자 정책을 따로 추가하세요.)
+drop policy if exists "본인 정보 읽기" on public.member_profiles;
 create policy "본인 정보 읽기" on public.member_profiles
   for select using (auth.uid() = id);
+drop policy if exists "본인 정보 고치기" on public.member_profiles;
 create policy "본인 정보 고치기" on public.member_profiles
   for update using (auth.uid() = id);
 

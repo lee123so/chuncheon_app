@@ -1,3 +1,4 @@
+import { getAuthHeaders, requireLogin } from "@/apis/supabaseAuth";
 /**
  * 사진 앨범 API (밴드처럼 앨범을 만들고 그 안에 사진을 올린다)
  *
@@ -77,11 +78,8 @@ type AlbumRow = {
 
 type StoredAlbum = Omit<PhotoAlbum, "photoCount" | "coverUrl">;
 
-const getHeaders = (extra: Record<string, string> = {}) => ({
-  apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-  ...extra,
-});
+/** 로그인했으면 그 토큰으로 요청한다. (Supabase 정책이 작성자·관리자를 이 토큰으로 판단) */
+const getHeaders = (extra: Record<string, string> = {}) => getAuthHeaders(extra);
 
 const toPost = (row: PostRow): PhotoPost => ({
   id: String(row.id),
@@ -103,7 +101,7 @@ const toAlbum = (row: AlbumRow): StoredAlbum => ({
 
 const fetchRowListApi = async <T>(query: string, errorMessage: string) => {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
-    headers: getHeaders(),
+    headers: await getHeaders(),
     cache: "no-store",
   });
 
@@ -119,7 +117,7 @@ const insertRowApi = async <T>(
 ) => {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${table}`, {
     method: "POST",
-    headers: getHeaders({
+    headers: await getHeaders({
       "Content-Type": "application/json",
       Prefer: "return=representation",
     }),
@@ -267,6 +265,7 @@ export const createAlbumApi = async (
     return newAlbum;
   }
 
+  await requireLogin();
   const row = await insertRowApi<AlbumRow>(
     ALBUM_TABLE_NAME,
     album,
@@ -326,7 +325,7 @@ const uploadImageApi = async (file: File) => {
     `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${path}`,
     {
       method: "POST",
-      headers: getHeaders({ "Content-Type": "image/jpeg" }),
+      headers: await getHeaders({ "Content-Type": "image/jpeg" }),
       body: image,
     },
   );
@@ -347,6 +346,8 @@ export const createPhotoListApi = async ({
 }: NewPhotoList): Promise<void> => {
   const targetAlbumId = albumId === ETC_ALBUM_ID ? null : albumId;
   const title = caption || albumTitle;
+
+  if (isBoardConnected) await requireLogin();
 
   for (let index = 0; index < fileList.length; index += 1) {
     const file = fileList[index];

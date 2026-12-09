@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Avatar, Card, CardBody } from "@heroui/react";
+
+import { logout, refreshMyRoleApi } from "@/apis/memberApi";
+import {
+  MemberSession,
+  getSession,
+  onSessionChange,
+} from "@/apis/supabaseAuth";
 
 import PageHeader from "@/components/common/PageHeader";
 import PushSettingCard from "@/components/PushSettingCard";
@@ -10,12 +18,31 @@ import Section from "@/components/ui/Section";
 import { RightArrowIcon } from "@/config/icons";
 import { profile } from "@/data/sample";
 
-const menus = [
+const guestMenus = [
   { label: "로그인", href: "/auth/login" },
   { label: "회원가입", href: "/auth/registration" },
 ];
 
 export default function ProfilePage() {
+  const [session, setSessionState] = useState<MemberSession | null>(null);
+
+  useEffect(() => {
+    const sync = () => setSessionState(getSession());
+
+    sync();
+    // 관리자로 지정된 직후에도 바로 반영되도록 역할을 한 번 다시 확인한다.
+    refreshMyRoleApi().then(sync);
+
+    return onSessionChange(sync);
+  }, []);
+
+  const menus = session
+    ? session.isAdmin
+      ? [{ label: "관리자 화면", href: "/admin" }]
+      : []
+    : guestMenus;
+  const displayName = session?.name || profile.name;
+
   const stats = [
     { label: "출석률", value: `${profile.stats.attendanceRate}%` },
     { label: "묵상", value: `${profile.stats.meditationCount}회` },
@@ -35,12 +62,12 @@ export default function ProfilePage() {
                   className="shrink-0"
                   color="primary"
                   getInitials={(name) => name.slice(-2)}
-                  name={profile.name}
+                  name={displayName}
                   size="lg"
                 />
                 <div>
                   <p className="text-lg font-bold text-gray-800 dark:text-gray-50">
-                    {profile.name} {profile.title}
+                    {displayName} {profile.title}
                   </p>
                   <span className="text-xs font-light text-color_text_highlight">
                     {profile.department} · {profile.joinedAt.replace("-", ".")}
@@ -111,6 +138,21 @@ export default function ProfilePage() {
                       </Link>
                     </li>
                   ))}
+                  {session && (
+                    <li className="flex items-center justify-between py-3 text-sm">
+                      <span className="text-gray-500">
+                        {session.email}
+                        {session.isAdmin && " · 관리자"}
+                      </span>
+                      <button
+                        className="text-color_error"
+                        type="button"
+                        onClick={() => logout()}
+                      >
+                        로그아웃
+                      </button>
+                    </li>
+                  )}
                 </ul>
               </CardBody>
             </Card>
