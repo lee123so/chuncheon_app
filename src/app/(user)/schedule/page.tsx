@@ -1,8 +1,11 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardBody, Chip } from "@heroui/react";
+import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 
 import PageHeader from "@/components/common/PageHeader";
+import MonthCalendar, { toDateKey } from "@/components/schedule/MonthCalendar";
 import Section from "@/components/ui/Section";
 import { scheduleList, ScheduleItem } from "@/data/sample";
 
@@ -28,62 +31,143 @@ function formatDate(date: string) {
   };
 }
 
-export default function SchedulePage() {
-  const grouped = scheduleList.reduce<Record<string, ScheduleItem[]>>(
-    (acc, item) => {
-      (acc[item.date] ||= []).push(item);
-
-      return acc;
-    },
-    {},
+function ScheduleCard({ item }: { item: ScheduleItem }) {
+  return (
+    <Card className="w-full">
+      <CardBody className="flex flex-row items-center gap-3">
+        <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-gray-100 dark:bg-slate-800">
+          <span className="text-sm font-bold text-[#005197] dark:text-color_light">
+            {item.time}
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="truncate font-semibold text-gray-800 dark:text-gray-50">
+            {item.title}
+          </p>
+          <span className="text-xs font-light text-color_text_highlight">
+            {item.place}
+          </span>
+        </div>
+        <Chip color={categoryColor[item.category]} size="sm" variant="flat">
+          {item.category}
+        </Chip>
+      </CardBody>
+    </Card>
   );
+}
+
+export default function SchedulePage() {
+  // 서버와 기기의 날짜가 달라 생기는 화면 깜빡임을 막으려고 오늘 날짜는 기기에서 정한다.
+  const [today, setToday] = useState("");
+  const [month, setMonth] = useState(() => {
+    const [y, m] = scheduleList[0].date.split("-").map(Number);
+
+    return new Date(y, m - 1, 1);
+  });
+  const [selectedDate, setSelectedDate] = useState("");
+
+  useEffect(() => {
+    const now = new Date();
+    const key = toDateKey(now);
+
+    setToday(key);
+    setSelectedDate(key);
+    setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+  }, []);
+
+  const eventsByDate = useMemo(
+    () =>
+      scheduleList.reduce<Record<string, ScheduleItem[]>>((acc, item) => {
+        (acc[item.date] ||= []).push(item);
+
+        return acc;
+      }, {}),
+    [],
+  );
+
+  const upcoming = Object.entries(eventsByDate).filter(
+    ([date]) => !today || date >= today,
+  );
+  const selectedEvents = eventsByDate[selectedDate] ?? [];
+  const selected = selectedDate ? formatDate(selectedDate) : null;
 
   return (
     <div>
-      <PageHeader description="청년회 다가오는 일정이에요." title="일정" />
-      <Section>
-        <div className="flex flex-col gap-4">
-          {Object.entries(grouped).map(([date, items]) => {
-            const { month, day, weekday } = formatDate(date);
+      <PageHeader description="청년회 일정을 달력으로 확인해요." title="일정" />
 
-            return (
-              <div key={date}>
-                <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
-                  {month}월 {day}일 ({weekday})
-                </p>
+      <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
+        <div>
+          <Section>
+            <MonthCalendar
+              eventsByDate={eventsByDate}
+              month={month}
+              selectedDate={selectedDate}
+              today={today}
+              onMonthChange={setMonth}
+              onSelectDate={setSelectedDate}
+            />
+          </Section>
+
+          {selected && (
+            <Section className="pt-0 lg:pt-4">
+              <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+                {selected.month}월 {selected.day}일 ({selected.weekday})
+                {selectedDate === today && " · 오늘"}
+              </p>
+              {selectedEvents.length ? (
                 <div className="flex flex-col gap-2">
-                  {items.map((item) => (
-                    <Card key={`${date}-${item.title}`} className="w-full">
-                      <CardBody className="flex flex-row items-center gap-3">
-                        <div className="flex h-12 w-14 flex-col items-center justify-center rounded-2xl bg-gray-100 dark:bg-slate-800">
-                          <span className="text-sm font-bold text-[#005197] dark:text-color_light">
-                            {item.time}
-                          </span>
-                        </div>
-                        <div className="flex flex-1 flex-col">
-                          <p className="font-semibold text-gray-800 dark:text-gray-50">
-                            {item.title}
-                          </p>
-                          <span className="text-xs font-light text-color_text_highlight">
-                            {item.place}
-                          </span>
-                        </div>
-                        <Chip
-                          color={categoryColor[item.category]}
-                          size="sm"
-                          variant="flat"
-                        >
-                          {item.category}
-                        </Chip>
-                      </CardBody>
-                    </Card>
+                  {selectedEvents.map((item) => (
+                    <ScheduleCard key={item.title} item={item} />
                   ))}
                 </div>
-              </div>
-            );
-          })}
+              ) : (
+                <div className="flex items-center gap-2 rounded-2xl bg-gray-100 px-4 py-3 text-sm text-gray-500 dark:bg-slate-800 dark:text-gray-400">
+                  <CalendarDaysIcon className="size-5" />이 날은 일정이 없어요.
+                </div>
+              )}
+            </Section>
+          )}
         </div>
-      </Section>
+
+        <Section>
+          <p className="pb-3 text-base font-bold text-[#005197] dark:text-blue-300">
+            다가오는 일정
+          </p>
+          {upcoming.length === 0 && (
+            <p className="py-8 text-center text-sm text-gray-400">
+              예정된 일정이 없어요.
+            </p>
+          )}
+          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 lg:flex">
+            {upcoming.map(([date, items]) => {
+              const { month: m, day, weekday } = formatDate(date);
+
+              return (
+                <div key={date}>
+                  <button
+                    className="pb-2 text-sm font-semibold text-color_text_sub hover:underline dark:text-color_light"
+                    type="button"
+                    onClick={() => {
+                      const d = new Date(`${date}T00:00:00`);
+
+                      setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+                      setSelectedDate(date);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    {m}월 {day}일 ({weekday})
+                  </button>
+                  <div className="flex flex-col gap-2">
+                    {items.map((item) => (
+                      <ScheduleCard key={`${date}-${item.title}`} item={item} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Section>
+      </div>
     </div>
   );
 }
