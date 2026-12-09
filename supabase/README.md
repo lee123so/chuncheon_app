@@ -27,3 +27,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 인적사항(연락처·생년월일·차량·결혼 여부)은 본인만 읽을 수 있게 막혀 있습니다.
 홈 화면 '이번 달 구원생월자' 위젯은 이름과 구원생일만 돌려주는 함수(`salvation_birthdays_of_month`)로 읽습니다.
 이미 `members.sql` 을 실행했다면 다시 한 번 실행하면 구원생일 칸과 함수가 추가됩니다.
+
+## 기도부탁 게시판
+
+같은 Supabase 프로젝트의 **SQL Editor** 에 `supabase/prayer.sql` 내용을 붙여넣고 **Run** 하면 됩니다.
+환경변수는 사진 게시판과 같은 두 줄을 그대로 씁니다.
