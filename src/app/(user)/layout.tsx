@@ -2,12 +2,16 @@
 
 import BottomNav from "@/components/common/NavBar";
 import IosInstallBanner from "@/components/common/IosInstallBanner";
+import { usePathname } from "next/navigation";
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // 로그인 · 회원가입 화면에서는 하단 탭을 숨긴다.
+  const isAuthPage = usePathname().startsWith("/auth");
+
   return (
     <div className="flex">
       {/* <div>flex</div> */}
@@ -15,7 +19,7 @@ export default function RootLayout({
         {children}
         <IosInstallBanner />
         {/* Footer */}
-        <BottomNav />
+        {!isAuthPage && <BottomNav />}
       </div>
     </div>
   );

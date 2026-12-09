@@ -30,6 +30,7 @@ import Section from "@/components/ui/Section";
 import NoticeListItem from "@/components/notice/NoticeListItem";
 import { Notice, fetchNoticeListApi } from "@/apis/noticeApi";
 import { useEffect, useState } from "react";
+import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
 export default function MobileView() {
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
 
@@ -70,6 +71,10 @@ export default function MobileView() {
                 icon={<CheckSubIcon2 />}
               />
             </div>
+          </Section>
+
+          <Section>
+            <SalvationBirthdayCard />
           </Section>
 
           <Section>
