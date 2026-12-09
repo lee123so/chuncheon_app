@@ -7,7 +7,12 @@ import { CalendarDaysIcon } from "@heroicons/react/24/outline";
 import PageHeader from "@/components/common/PageHeader";
 import MonthCalendar, { toDateKey } from "@/components/schedule/MonthCalendar";
 import Section from "@/components/ui/Section";
-import { scheduleList, ScheduleItem } from "@/data/sample";
+import {
+  fetchScheduleListApi,
+  isScheduleConnected,
+  ScheduleItem,
+} from "@/apis/scheduleApi";
+import { scheduleList } from "@/data/sample";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -37,7 +42,7 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
       <CardBody className="flex flex-row items-center gap-3">
         <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-gray-100 dark:bg-slate-800">
           <span className="text-sm font-bold text-[#005197] dark:text-color_light">
-            {item.time}
+            {item.time || "종일"}
           </span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -65,6 +70,14 @@ export default function SchedulePage() {
     return new Date(y, m - 1, 1);
   });
   const [selectedDate, setSelectedDate] = useState("");
+  // Supabase 가 연결되어 있으면 불러오기 전까지 샘플을 보여 주지 않는다.
+  const [eventList, setEventList] = useState<ScheduleItem[]>(
+    isScheduleConnected ? [] : scheduleList,
+  );
+
+  useEffect(() => {
+    fetchScheduleListApi().then(({ list }) => setEventList(list));
+  }, []);
 
   useEffect(() => {
     const now = new Date();
@@ -77,12 +90,12 @@ export default function SchedulePage() {
 
   const eventsByDate = useMemo(
     () =>
-      scheduleList.reduce<Record<string, ScheduleItem[]>>((acc, item) => {
+      eventList.reduce<Record<string, ScheduleItem[]>>((acc, item) => {
         (acc[item.date] ||= []).push(item);
 
         return acc;
       }, {}),
-    [],
+    [eventList],
   );
 
   const upcoming = Object.entries(eventsByDate).filter(
@@ -117,7 +130,10 @@ export default function SchedulePage() {
               {selectedEvents.length ? (
                 <div className="flex flex-col gap-2">
                   {selectedEvents.map((item) => (
-                    <ScheduleCard key={item.title} item={item} />
+                    <ScheduleCard
+                      key={`${item.time}-${item.title}`}
+                      item={item}
+                    />
                   ))}
                 </div>
               ) : (
@@ -159,7 +175,10 @@ export default function SchedulePage() {
                   </button>
                   <div className="flex flex-col gap-2">
                     {items.map((item) => (
-                      <ScheduleCard key={`${date}-${item.title}`} item={item} />
+                      <ScheduleCard
+                        key={`${date}-${item.time}-${item.title}`}
+                        item={item}
+                      />
                     ))}
                   </div>
                 </div>

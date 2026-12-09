@@ -1,0 +1,49 @@
+/** 관리자 화면 메뉴. 상단 탭과 대시보드 바로가기에 함께 쓴다. */
+export const ADMIN_MENU_LIST = [
+  { href: "/admin", label: "대시보드", description: "" },
+  {
+    href: "/admin/members",
+    label: "회원",
+    description: "가입 정보·차량·결혼 여부·구원생일을 보고 임원을 지정해요.",
+  },
+  {
+    href: "/admin/notices",
+    label: "공지",
+    description: "앱 전체 공지사항을 쓰고 고정하거나 지워요.",
+  },
+  {
+    href: "/admin/schedule",
+    label: "일정",
+    description: "일정 탭 달력에 보이는 행사를 관리해요.",
+  },
+  {
+    href: "/admin/attendance",
+    label: "출석",
+    description: "출석 받을 모임을 열고 누가 왔는지 확인해요.",
+  },
+  {
+    href: "/admin/prayer",
+    label: "기도부탁",
+    description: "기도부탁 글을 살피고 부적절한 글을 지워요.",
+  },
+  {
+    href: "/admin/albums",
+    label: "앨범",
+    description: "사진첩 앨범과 사진을 정리해요.",
+  },
+  {
+    href: "/admin/channels",
+    label: "부서 채널",
+    description: "사랑부·합심부·감사부 글을 관리하고 공지를 올려요.",
+  },
+  {
+    href: "/admin/carpool",
+    label: "카풀",
+    description: "차량이 있는 회원에게 탈 사람을 배정하고 게시해요.",
+  },
+  {
+    href: "/admin/push",
+    label: "알림",
+    description: "알림을 켠 모든 회원에게 푸시 알림을 보내요.",
+  },
+];

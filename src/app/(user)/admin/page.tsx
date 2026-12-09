@@ -3,29 +3,114 @@
 import Link from "next/link";
 import { Card, CardBody } from "@heroui/react";
 
-import AdminGate from "@/components/admin/AdminGate";
-import PageHeader from "@/components/common/PageHeader";
-import Section from "@/components/ui/Section";
+import {
+  AdminDashboard,
+  fetchAdminDashboardApi,
+  formatDate,
+} from "@/apis/adminApi";
+import {
+  AdminListState,
+  AdminTitle,
+  StatCard,
+  useAdminData,
+} from "@/components/admin/AdminUi";
+import { ADMIN_MENU_LIST } from "@/components/admin/adminMenu";
 import { RightArrowIcon } from "@/config/icons";
 
-const ADMIN_MENU_LIST = [
-  {
-    href: "/admin/carpool",
-    label: "카풀 매칭",
-    description: "차량이 있는 회원에게 탈 사람을 배정하고 게시해요.",
-  },
-];
+export default function AdminDashboardPage() {
+  const { data, isLoading, errorMessage } = useAdminData<AdminDashboard | null>(
+    fetchAdminDashboardApi,
+    null,
+  );
 
-export default function AdminPage() {
+  const statList = data
+    ? [
+        {
+          label: "전체 회원",
+          value: `${data.member_count}명`,
+          hint: `임원 ${data.admin_count}명 · 최근 30일 신규 ${data.new_member_count}명`,
+        },
+        {
+          label: "차량 보유",
+          value: `${data.car_owner_count}명`,
+          hint: "카풀 운전 가능",
+        },
+        {
+          label: "이번 달 구원생일",
+          value: `${data.salvation_this_month}명`,
+        },
+        { label: "기혼", value: `${data.married_count}명` },
+        {
+          label: "다가오는 일정",
+          value: `${data.upcoming_event_count}개`,
+          hint: "앞으로 30일",
+        },
+        { label: "공지사항", value: `${data.notice_count}개` },
+        {
+          label: "기도부탁",
+          value: `${data.prayer_week_count}개`,
+          hint: "최근 7일",
+        },
+        {
+          label: "부서 채널 글",
+          value: `${data.channel_post_week_count}개`,
+          hint: "최근 7일",
+        },
+        {
+          label: "사진첩",
+          value: `${data.photo_count}장`,
+          hint: `앨범 ${data.album_count}개`,
+        },
+        {
+          label: "최근 출석",
+          value: data.latest_session
+            ? `${data.latest_session.attended}명`
+            : "-",
+          hint: data.latest_session
+            ? `${formatDate(data.latest_session.session_date)} ${data.latest_session.title}`
+            : "아직 출석 받은 모임이 없어요",
+        },
+        {
+          label: "알림 받는 기기",
+          value:
+            data.push_subscriber_count === null
+              ? "-"
+              : `${data.push_subscriber_count}대`,
+        },
+      ]
+    : [];
+
   return (
-    <AdminGate>
-      <PageHeader description="청년회 임원용 화면이에요." title="관리자" />
-      <Section>
-        <div className="flex flex-col gap-2">
-          {ADMIN_MENU_LIST.map((menu) => (
+    <div className="pb-8">
+      <AdminTitle
+        description="청년회 임원용 화면이에요. 지금까지의 현황을 한눈에 봐요."
+        title="관리자 대시보드"
+      />
+
+      <AdminListState
+        emptyText=""
+        errorMessage={errorMessage}
+        isEmpty={false}
+        isLoading={isLoading}
+      />
+
+      {statList.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+          {statList.map((stat) => (
+            <StatCard key={stat.label} {...stat} />
+          ))}
+        </div>
+      )}
+
+      <p className="pb-2 pt-6 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        바로가기
+      </p>
+      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+        {ADMIN_MENU_LIST.filter((menu) => menu.href !== "/admin").map(
+          (menu) => (
             <Link key={menu.href} href={menu.href}>
-              <Card isPressable className="w-full">
-                <CardBody className="flex flex-row items-center justify-between">
+              <Card isPressable className="h-full w-full">
+                <CardBody className="flex flex-row items-center justify-between gap-2">
                   <div>
                     <p className="text-sm font-semibold text-gray-800 dark:text-gray-50">
                       {menu.label}
@@ -38,9 +123,9 @@ export default function AdminPage() {
                 </CardBody>
               </Card>
             </Link>
-          ))}
-        </div>
-      </Section>
-    </AdminGate>
+          ),
+        )}
+      </div>
+    </div>
   );
 }

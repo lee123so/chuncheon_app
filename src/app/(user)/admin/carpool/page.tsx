@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Card, CardBody, Chip, Input } from "@heroui/react";
 
-import AdminGate from "@/components/admin/AdminGate";
 import PageHeader from "@/components/common/PageHeader";
 import Section from "@/components/ui/Section";
 import {
@@ -251,7 +250,7 @@ export default function AdminCarpoolPage() {
   const driverCandidateList = memberList.filter((member) => member.hasCar);
 
   return (
-    <AdminGate>
+    <>
       <PageHeader
         description="차량이 있는 회원에게 탈 사람을 배정해요."
         title="카풀 매칭"
@@ -569,6 +568,6 @@ export default function AdminCarpoolPage() {
           회원에게 보이는 차량편성 화면 보기
         </Link>
       </Section>
-    </AdminGate>
+    </>
   );
 }

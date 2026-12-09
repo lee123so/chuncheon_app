@@ -52,13 +52,16 @@ const getKeyBytes = (base64: string) => {
 const getRegistration = async () => {
   const existing = await navigator.serviceWorker.getRegistration("/");
 
-  if (!existing) await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  if (!existing)
+    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
 
   const timeout = new Promise<never>((_, reject) =>
     setTimeout(
       () =>
         reject(
-          new Error("서비스 워커를 찾지 못했어요. 배포된 앱에서 다시 시도해 주세요."),
+          new Error(
+            "서비스 워커를 찾지 못했어요. 배포된 앱에서 다시 시도해 주세요.",
+          ),
         ),
       10000,
     ),
@@ -82,13 +85,17 @@ export const getPushStatus = async (): Promise<PushStatus> => {
 /** 알림 권한을 묻고, 이 기기를 서버에 구독으로 저장한다. */
 export const subscribePushApi = async () => {
   if (!VAPID_PUBLIC_KEY) {
-    throw new Error("아직 알림 서버 설정이 안 되어 있어요. 관리자에게 알려 주세요.");
+    throw new Error(
+      "아직 알림 서버 설정이 안 되어 있어요. 관리자에게 알려 주세요.",
+    );
   }
 
   const permission = await Notification.requestPermission();
 
   if (permission !== "granted") {
-    throw new Error("알림이 허용되지 않았어요. 기기 설정에서 알림을 켜 주세요.");
+    throw new Error(
+      "알림이 허용되지 않았어요. 기기 설정에서 알림을 켜 주세요.",
+    );
   }
 
   const registration = await getRegistration();
@@ -107,7 +114,9 @@ export const subscribePushApi = async () => {
 
   if (!response.ok) {
     await subscription.unsubscribe().catch(() => undefined);
-    throw new Error("알림 신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    throw new Error(
+      "알림 신청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+    );
   }
 };
 
@@ -141,21 +150,4 @@ export const showTestNotification = async () => {
     icon: "/icon512_rounded.png",
     data: { url: "/profile" },
   });
-};
-
-/** 관리자 알림 보내기 */
-export const sendPushApi = async (
-  secret: string,
-  message: { title: string; body: string; url?: string }
-) => {
-  const response = await fetch("/api/push/send", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-push-secret": secret },
-    body: JSON.stringify(message),
-  });
-  const result = await response.json().catch(() => ({}));
-
-  if (!response.ok) throw new Error(result.error ?? "알림을 보내지 못했어요.");
-
-  return result as { total: number; sent: number; removed: number; failed: number };
 };

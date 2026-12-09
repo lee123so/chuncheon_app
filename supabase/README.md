@@ -100,12 +100,32 @@ SUPABASE_SERVICE_ROLE_KEY=eyJ...                       # 2번의 service_role �
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=BPx...                    # 3번의 Public Key
 VAPID_PRIVATE_KEY=abc...                               # 3번의 Private Key
 VAPID_SUBJECT=mailto:관리자이메일@example.com
-PUSH_ADMIN_SECRET=임원진만-아는-비밀번호
 ```
 
 - 회원은 **내 정보 > 설정 > 푸시 알림** 을 켜면 됩니다.
   아이폰은 iOS 16.4 이상에서, 사파리의 "홈 화면에 추가"로 설치한 앱에서만 켤 수 있어요.
-- 임원진은 `/push/send` 화면에서 `PUSH_ADMIN_SECRET` 비밀번호를 넣고 보냅니다.
+- 임원진은 관리자 화면(`/admin/push`)에서 보냅니다. 서버가 로그인 토큰으로 관리자인지 확인해요.
+  (스크립트에서 보내고 싶으면 `PUSH_ADMIN_SECRET` 환경변수를 넣고 `x-push-secret` 헤더로 보내도 됩니다.)
 - 서버 코드에서 공지/일정을 저장할 때 바로 보내려면 `src/lib/pushServer.ts` 의
   `sendPushToAll({ title, body, url })` 을 부르면 됩니다.
 - VAPID 키를 바꾸면 기존 구독이 모두 무효가 되니 한 번 만든 키는 그대로 쓰세요.
+
+## 관리자 화면 (`/admin`)
+
+`supabase/admin.sql` 이 일정(`schedule_events`)·출석(`attendance_sessions`, `attendance_records`) 테이블과
+관리자용 함수(`admin_member_list`, `admin_dashboard`)를 만듭니다. `all.sql` 맨 뒤에 들어 있어요.
+
+임원(`role = 'admin'`) 계정으로 로그인하면 **내 정보 > 관리자 화면** 이 보이고, 다음을 할 수 있어요.
+
+| 메뉴 | 하는 일 |
+| --- | --- |
+| 대시보드 | 회원 수, 차량 보유, 이번 달 구원생일, 다가오는 일정, 최근 출석 등 |
+| 회원 | 가입 정보(연락처·생년월일·차량/인승·결혼 여부·구원생일) 보기·고치기, 임원 지정, CSV 내려받기 |
+| 공지 | 앱 전체 공지 쓰기·고정·삭제, 저장하면서 푸시 알림 보내기 |
+| 일정 | 일정 탭 달력 일정 추가(매주 반복)·수정·삭제 |
+| 출석 | 출석 받을 모임 열기/마감, 누가 왔는지 보기, 직접 체크 |
+| 기도부탁 · 앨범 · 부서 채널 | 부적절한 글·사진 삭제, 부서 공지 올리기 |
+| 카풀 | 차량 편성 (예전 `/admin/carpool`) |
+| 알림 | 알림을 켠 모든 회원에게 푸시 보내기 (예전 `/push/send`) |
+
+회원 출석 체크는 관리자가 그날 모임을 열어 두었을 때만, 한국 시간으로 그날에만 됩니다.
