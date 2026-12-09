@@ -1,0 +1,711 @@
+-- 춘천앱 Supabase 전체 설정 (자동 생성 파일: 직접 고치지 말고 각 파일을 고친 뒤 build-all.sh 실행)
+-- SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다. 여러 번 실행해도 괜찮습니다.
+-- 순서: members board notices prayer channel carpool push roles
+
+-- ════════════════════════════════════════
+-- members.sql
+-- ════════════════════════════════════════
+-- 회원 인적사항 테이블 만들기
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+-- (사진 게시판 board.sql 과 같은 프로젝트에서 실행하세요.)
+--
+-- 가입은 Supabase Auth 가 맡고, 가입할 때 함께 보낸 인적사항을
+-- 아래 트리거가 member_profiles 에 옮겨 담습니다.
+
+create table if not exists public.member_profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 20),
+  phone text check (char_length(phone) <= 20),
+  birth_date date,
+  gender text check (gender in ('male', 'female')),
+  has_car boolean not null default false,
+  car_seats smallint check (car_seats between 2 and 45),
+  marital_status text check (marital_status in ('single', 'married')),
+  salvation_date date,
+  created_at timestamptz not null default now()
+);
+
+-- 이미 테이블을 만든 뒤라면 구원생일 칸만 추가됩니다.
+alter table public.member_profiles add column if not exists salvation_date date;
+
+alter table public.member_profiles enable row level security;
+
+-- 개인정보라서 본인 것만 읽고 고칠 수 있습니다.
+-- (임원이 명단을 봐야 하면 그때 관리자 정책을 따로 추가하세요.)
+drop policy if exists "본인 정보 읽기" on public.member_profiles;
+create policy "본인 정보 읽기" on public.member_profiles
+  for select using (auth.uid() = id);
+drop policy if exists "본인 정보 고치기" on public.member_profiles;
+create policy "본인 정보 고치기" on public.member_profiles
+  for update using (auth.uid() = id);
+
+create or replace function public.handle_new_member()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  meta jsonb := new.raw_user_meta_data;
+begin
+  insert into public.member_profiles
+    (id, name, phone, birth_date, gender, has_car, car_seats, marital_status, salvation_date)
+  values (
+    new.id,
+    coalesce(nullif(meta ->> 'name', ''), '이름 없음'),
+    meta ->> 'phone',
+    nullif(meta ->> 'birth_date', '')::date,
+    meta ->> 'gender',
+    coalesce((meta ->> 'has_car')::boolean, false),
+    nullif(meta ->> 'car_seats', '')::smallint,
+    meta ->> 'marital_status',
+    nullif(meta ->> 'salvation_date', '')::date
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_member();
+
+-- 홈 화면 '이번 달 구원생월자' 위젯용.
+-- 다른 인적사항은 감추고 이름과 구원생일만 돌려줍니다.
+create or replace function public.salvation_birthdays_of_month(target_month int)
+returns table (name text, salvation_date date)
+language sql
+stable
+security definer set search_path = public
+as $$
+  select name, salvation_date
+  from public.member_profiles
+  where salvation_date is not null
+    and extract(month from salvation_date) = target_month
+  order by extract(day from salvation_date), name;
+$$;
+
+grant execute on function public.salvation_birthdays_of_month(int) to anon, authenticated;
+
+
+-- ════════════════════════════════════════
+-- board.sql
+-- ════════════════════════════════════════
+-- 사진첩(앨범 + 사진) 테이블과 사진 저장소 만들기
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+-- 여러 번 실행해도 괜찮습니다. (예전 버전을 이미 실행했어도 다시 실행하면 앨범 기능이 추가됩니다)
+
+create table if not exists public.photo_albums (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 50),
+  description text check (char_length(description) <= 300),
+  author text not null check (char_length(author) between 1 and 20),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.photo_posts (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 1000),
+  content text check (char_length(content) <= 1000),
+  author text not null check (char_length(author) between 1 and 20),
+  image_url text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.photo_posts
+  add column if not exists album_id uuid references public.photo_albums (id) on delete set null;
+create index if not exists photo_posts_album_id_idx on public.photo_posts (album_id, created_at desc);
+
+-- 예전 버전에서는 제목이 50자 제한이었는데, 이제 사진 설명을 제목으로도 쓰므로 늘립니다.
+alter table public.photo_posts drop constraint if exists photo_posts_title_check;
+alter table public.photo_posts
+  add constraint photo_posts_title_check check (char_length(title) between 1 and 1000);
+
+alter table public.photo_albums enable row level security;
+alter table public.photo_posts enable row level security;
+
+-- 지금은 로그인 기능이 없어서 누구나 읽고 쓸 수 있게 둡니다.
+-- 로그인이 생기면 insert 정책을 로그인한 사람으로 좁혀 주세요.
+drop policy if exists "누구나 앨범 읽기" on public.photo_albums;
+create policy "누구나 앨범 읽기" on public.photo_albums for select using (true);
+drop policy if exists "누구나 앨범 만들기" on public.photo_albums;
+create policy "누구나 앨범 만들기" on public.photo_albums for insert with check (true);
+
+drop policy if exists "누구나 게시글 읽기" on public.photo_posts;
+create policy "누구나 게시글 읽기" on public.photo_posts for select using (true);
+drop policy if exists "누구나 게시글 쓰기" on public.photo_posts;
+create policy "누구나 게시글 쓰기" on public.photo_posts for insert with check (true);
+
+-- 사진 저장소 (공개 읽기, 5MB 이하 이미지만)
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('board-photos', 'board-photos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
+
+drop policy if exists "누구나 게시판 사진 올리기" on storage.objects;
+create policy "누구나 게시판 사진 올리기" on storage.objects
+  for insert with check (bucket_id = 'board-photos');
+
+
+-- ════════════════════════════════════════
+-- notices.sql
+-- ════════════════════════════════════════
+-- 공지사항 테이블 만들기
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+-- 공지는 대시보드 > Table Editor > notices 에서 행을 추가하면 앱에 바로 보여요.
+-- 테이블이 비어 있거나 Supabase 가 연결되지 않았으면 앱은 샘플 공지를 보여 줍니다.
+
+create table if not exists public.notices (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 100),
+  content text,
+  category text not null default '공지'
+    check (category in ('공지', '행사', '회비', '봉사')),
+  author text not null default '회장단',
+  is_pinned boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.notices enable row level security;
+
+-- 앱에서는 읽기만 합니다. 쓰기는 대시보드(관리자)에서만 할 수 있어요.
+drop policy if exists "누구나 공지 읽기" on public.notices;
+create policy "누구나 공지 읽기" on public.notices
+  for select using (true);
+
+
+-- ════════════════════════════════════════
+-- prayer.sql
+-- ════════════════════════════════════════
+-- 기도부탁 게시판 테이블 만들기
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+-- (사진 게시판 board.sql 과 따로 실행해도 됩니다.)
+
+create table if not exists public.prayer_requests (
+  id uuid primary key default gen_random_uuid(),
+  content text not null check (char_length(content) between 1 and 500),
+  author text not null check (char_length(author) between 1 and 20),
+  is_anonymous boolean not null default false,
+  pray_count integer not null default 0 check (pray_count >= 0),
+  created_at timestamptz not null default now()
+);
+
+alter table public.prayer_requests enable row level security;
+
+-- 지금은 로그인 기능이 없어서 누구나 읽고 쓸 수 있게 둡니다.
+-- 로그인이 생기면 insert 정책을 로그인한 사람으로 좁혀 주세요.
+drop policy if exists "누구나 기도부탁 읽기" on public.prayer_requests;
+create policy "누구나 기도부탁 읽기" on public.prayer_requests
+  for select using (true);
+drop policy if exists "누구나 기도부탁 쓰기" on public.prayer_requests;
+create policy "누구나 기도부탁 쓰기" on public.prayer_requests
+  for insert with check (pray_count = 0);
+
+-- "함께 기도해요" 숫자는 이 함수로만 1씩 올리고 내릴 수 있어요.
+-- (update 권한을 열지 않아서 다른 사람 글 내용은 고칠 수 없어요.)
+create or replace function public.pray_for_request(request_id uuid, delta integer)
+returns integer
+language sql
+security definer
+set search_path = public
+as $$
+  update public.prayer_requests
+     set pray_count = greatest(0, pray_count + case when delta > 0 then 1 else -1 end)
+   where id = request_id
+  returning pray_count;
+$$;
+
+grant execute on function public.pray_for_request(uuid, integer) to anon, authenticated;
+
+
+-- ════════════════════════════════════════
+-- channel.sql
+-- ════════════════════════════════════════
+-- 부서 채널(공지 + 게시물) 테이블 만들기
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+-- 채널 목록(사랑부, 합심부, 감사부)은 앱의 src/data/channel.ts 에 있고,
+-- channel_id 에는 그 id(love, unity, thanks ...)가 들어갑니다.
+
+create table if not exists public.channel_posts (
+  id uuid primary key default gen_random_uuid(),
+  channel_id text not null check (char_length(channel_id) between 1 and 30),
+  type text not null default 'post' check (type in ('notice', 'post')),
+  title text not null check (char_length(title) between 1 and 50),
+  content text check (char_length(content) <= 2000),
+  author text not null check (char_length(author) between 1 and 20),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists channel_posts_channel_created_idx
+  on public.channel_posts (channel_id, created_at desc);
+
+alter table public.channel_posts enable row level security;
+
+-- 지금은 로그인 기능이 없어서 누구나 읽고 쓸 수 있게 둡니다.
+-- 로그인이 생기면 공지(type = 'notice')는 부서장만 쓰도록 좁혀 주세요.
+drop policy if exists "누구나 채널 글 읽기" on public.channel_posts;
+create policy "누구나 채널 글 읽기" on public.channel_posts
+  for select using (true);
+drop policy if exists "누구나 채널 글 쓰기" on public.channel_posts;
+create policy "누구나 채널 글 쓰기" on public.channel_posts
+  for insert with check (true);
+
+
+-- ════════════════════════════════════════
+-- carpool.sql
+-- ════════════════════════════════════════
+-- 차량편성(카풀) 테이블 만들기
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+-- 회원 정보 테이블(members.sql)을 먼저 실행한 뒤에 실행하세요.
+
+create table if not exists public.carpool_plans (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 50),
+  service_date date not null,
+  meeting_place text check (char_length(meeting_place) <= 50),
+  memo text check (char_length(memo) <= 300),
+  -- [{ driverId, driverName, seats, passengerList: [{ id, name }] }]
+  car_list jsonb not null default '[]'::jsonb,
+  is_published boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.carpool_plans enable row level security;
+
+-- 게시된 편성표는 누구나 볼 수 있습니다.
+drop policy if exists "게시된 차량편성 읽기" on public.carpool_plans;
+create policy "게시된 차량편성 읽기" on public.carpool_plans
+  for select using (is_published or auth.uid() is not null);
+
+-- 아직 관리자 권한(역할)이 없어서 로그인한 회원이면 누구나 편성을 저장할 수 있습니다.
+-- 관리자 역할이 생기면 아래 세 정책을 관리자만으로 좁혀 주세요.
+drop policy if exists "로그인 회원 차량편성 만들기" on public.carpool_plans;
+create policy "로그인 회원 차량편성 만들기" on public.carpool_plans
+  for insert with check (auth.uid() is not null);
+drop policy if exists "로그인 회원 차량편성 고치기" on public.carpool_plans;
+create policy "로그인 회원 차량편성 고치기" on public.carpool_plans
+  for update using (auth.uid() is not null);
+drop policy if exists "로그인 회원 차량편성 지우기" on public.carpool_plans;
+create policy "로그인 회원 차량편성 지우기" on public.carpool_plans
+  for delete using (auth.uid() is not null);
+
+-- 차량 배정용 명단: 이름 · 차량 유무 · 몇인승만 돌려줍니다.
+-- (전화번호, 생년월일 같은 개인정보는 내보내지 않습니다.)
+create or replace function public.carpool_member_list()
+returns table (id uuid, name text, has_car boolean, car_seats smallint)
+language sql
+security definer set search_path = public
+stable
+as $$
+  select p.id, p.name, p.has_car, p.car_seats
+  from public.member_profiles p
+  where auth.uid() is not null
+  order by p.has_car desc, p.name;
+$$;
+
+revoke all on function public.carpool_member_list() from public, anon;
+grant execute on function public.carpool_member_list() to authenticated;
+
+
+-- ════════════════════════════════════════
+-- push.sql
+-- ════════════════════════════════════════
+-- 푸시 알림 구독 저장 테이블
+-- Supabase 대시보드 > SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다.
+
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now()
+);
+
+-- 정책을 만들지 않으므로 브라우저(anon 키)로는 읽거나 쓸 수 없고,
+-- 서버(SUPABASE_SERVICE_ROLE_KEY)만 접근합니다.
+alter table public.push_subscriptions enable row level security;
+
+
+-- ════════════════════════════════════════
+-- roles.sql
+-- ════════════════════════════════════════
+-- 회원 역할(관리자/일반) + 로그인 회원만 글쓰기 + 관리자 권한
+-- 다른 SQL 파일(members, board, notices, prayer, channel, carpool)을 모두 실행한 뒤 마지막에 실행하세요.
+-- 여러 번 실행해도 괜찮습니다.
+--
+-- 처음 관리자 지정 (가입한 뒤 SQL Editor 에서 한 번):
+--   update public.member_profiles set role = 'admin'
+--   where id = (select id from auth.users where email = '관리자이메일');
+
+-- ─────────────────────────────────────────────
+-- 1. 역할 칸과 is_admin() 함수
+-- ─────────────────────────────────────────────
+alter table public.member_profiles
+  add column if not exists role text not null default 'member';
+alter table public.member_profiles drop constraint if exists member_profiles_role_check;
+alter table public.member_profiles
+  add constraint member_profiles_role_check check (role in ('member', 'admin'));
+
+-- 지금 로그인한 사람이 관리자인지. (정책 안에서 써도 무한 반복되지 않게 security definer)
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer set search_path = public
+as $$
+  select exists (
+    select 1 from public.member_profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- 회원이 스스로 관리자가 되지 못하게 막습니다.
+-- (SQL Editor 처럼 로그인 사용자가 없는 곳과 관리자는 바꿀 수 있어요.)
+create or replace function public.guard_member_role()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if new.role is distinct from old.role
+     and auth.uid() is not null
+     and not public.is_admin() then
+    raise exception '역할은 관리자만 바꿀 수 있어요.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_member_role on public.member_profiles;
+create trigger guard_member_role
+  before update on public.member_profiles
+  for each row execute function public.guard_member_role();
+
+-- 관리자는 회원 명단 전체를 보고 고치고 지울 수 있습니다.
+drop policy if exists "관리자 회원 읽기" on public.member_profiles;
+create policy "관리자 회원 읽기" on public.member_profiles
+  for select using (public.is_admin());
+drop policy if exists "관리자 회원 고치기" on public.member_profiles;
+create policy "관리자 회원 고치기" on public.member_profiles
+  for update using (public.is_admin());
+drop policy if exists "관리자 회원 지우기" on public.member_profiles;
+create policy "관리자 회원 지우기" on public.member_profiles
+  for delete using (public.is_admin());
+
+-- 내 역할 확인용 (로그인 직후 앱이 부릅니다)
+create or replace function public.my_member_role()
+returns text
+language sql
+stable
+security definer set search_path = public
+as $$
+  select role from public.member_profiles where id = auth.uid();
+$$;
+
+grant execute on function public.my_member_role() to authenticated;
+
+-- ─────────────────────────────────────────────
+-- 2. 글에 작성자 계정(user_id) 칸 추가
+-- ─────────────────────────────────────────────
+alter table public.photo_albums
+  add column if not exists user_id uuid default auth.uid() references auth.users (id) on delete set null;
+alter table public.photo_posts
+  add column if not exists user_id uuid default auth.uid() references auth.users (id) on delete set null;
+alter table public.prayer_requests
+  add column if not exists user_id uuid default auth.uid() references auth.users (id) on delete set null;
+alter table public.channel_posts
+  add column if not exists user_id uuid default auth.uid() references auth.users (id) on delete set null;
+
+-- ─────────────────────────────────────────────
+-- 3. 사진첩: 로그인 회원만 올리기, 본인·관리자만 고치기/지우기
+-- ─────────────────────────────────────────────
+drop policy if exists "누구나 앨범 만들기" on public.photo_albums;
+drop policy if exists "회원 앨범 만들기" on public.photo_albums;
+create policy "회원 앨범 만들기" on public.photo_albums
+  for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "본인·관리자 앨범 고치기" on public.photo_albums;
+create policy "본인·관리자 앨범 고치기" on public.photo_albums
+  for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "본인·관리자 앨범 지우기" on public.photo_albums;
+create policy "본인·관리자 앨범 지우기" on public.photo_albums
+  for delete using (user_id = auth.uid() or public.is_admin());
+
+drop policy if exists "누구나 게시글 쓰기" on public.photo_posts;
+drop policy if exists "회원 사진 올리기" on public.photo_posts;
+create policy "회원 사진 올리기" on public.photo_posts
+  for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "본인·관리자 사진 고치기" on public.photo_posts;
+create policy "본인·관리자 사진 고치기" on public.photo_posts
+  for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "본인·관리자 사진 지우기" on public.photo_posts;
+create policy "본인·관리자 사진 지우기" on public.photo_posts
+  for delete using (user_id = auth.uid() or public.is_admin());
+
+-- 사진 파일 저장소
+drop policy if exists "누구나 게시판 사진 올리기" on storage.objects;
+drop policy if exists "회원 게시판 사진 올리기" on storage.objects;
+create policy "회원 게시판 사진 올리기" on storage.objects
+  for insert to authenticated with check (bucket_id = 'board-photos');
+drop policy if exists "본인·관리자 게시판 사진 지우기" on storage.objects;
+create policy "본인·관리자 게시판 사진 지우기" on storage.objects
+  for delete using (
+    bucket_id = 'board-photos'
+    and (owner_id = auth.uid()::text or public.is_admin())
+  );
+
+-- ─────────────────────────────────────────────
+-- 4. 공지사항: 관리자만 쓰기/고치기/지우기
+-- ─────────────────────────────────────────────
+drop policy if exists "관리자 공지 쓰기" on public.notices;
+create policy "관리자 공지 쓰기" on public.notices
+  for insert with check (public.is_admin());
+drop policy if exists "관리자 공지 고치기" on public.notices;
+create policy "관리자 공지 고치기" on public.notices
+  for update using (public.is_admin());
+drop policy if exists "관리자 공지 지우기" on public.notices;
+create policy "관리자 공지 지우기" on public.notices
+  for delete using (public.is_admin());
+
+-- ─────────────────────────────────────────────
+-- 5. 기도부탁: 로그인 회원만 쓰기, 본인·관리자만 고치기/지우기
+-- ─────────────────────────────────────────────
+drop policy if exists "누구나 기도부탁 쓰기" on public.prayer_requests;
+drop policy if exists "회원 기도부탁 쓰기" on public.prayer_requests;
+create policy "회원 기도부탁 쓰기" on public.prayer_requests
+  for insert to authenticated with check (user_id = auth.uid() and pray_count = 0);
+drop policy if exists "본인·관리자 기도부탁 고치기" on public.prayer_requests;
+create policy "본인·관리자 기도부탁 고치기" on public.prayer_requests
+  for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "본인·관리자 기도부탁 지우기" on public.prayer_requests;
+create policy "본인·관리자 기도부탁 지우기" on public.prayer_requests
+  for delete using (user_id = auth.uid() or public.is_admin());
+
+-- ─────────────────────────────────────────────
+-- 6. 부서 채널: 로그인 회원은 게시물, 공지는 관리자만
+-- ─────────────────────────────────────────────
+drop policy if exists "누구나 채널 글 쓰기" on public.channel_posts;
+drop policy if exists "회원 채널 글 쓰기" on public.channel_posts;
+create policy "회원 채널 글 쓰기" on public.channel_posts
+  for insert to authenticated with check (
+    user_id = auth.uid() and (type = 'post' or public.is_admin())
+  );
+drop policy if exists "본인·관리자 채널 글 고치기" on public.channel_posts;
+create policy "본인·관리자 채널 글 고치기" on public.channel_posts
+  for update using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "본인·관리자 채널 글 지우기" on public.channel_posts;
+create policy "본인·관리자 채널 글 지우기" on public.channel_posts
+  for delete using (user_id = auth.uid() or public.is_admin());
+
+-- ─────────────────────────────────────────────
+-- 7. 차량편성: 게시된 것은 누구나 보고, 편성은 관리자만
+-- ─────────────────────────────────────────────
+drop policy if exists "게시된 차량편성 읽기" on public.carpool_plans;
+create policy "게시된 차량편성 읽기" on public.carpool_plans
+  for select using (is_published or public.is_admin());
+
+drop policy if exists "로그인 회원 차량편성 만들기" on public.carpool_plans;
+drop policy if exists "로그인 회원 차량편성 고치기" on public.carpool_plans;
+drop policy if exists "로그인 회원 차량편성 지우기" on public.carpool_plans;
+drop policy if exists "관리자 차량편성 만들기" on public.carpool_plans;
+create policy "관리자 차량편성 만들기" on public.carpool_plans
+  for insert with check (public.is_admin());
+drop policy if exists "관리자 차량편성 고치기" on public.carpool_plans;
+create policy "관리자 차량편성 고치기" on public.carpool_plans
+  for update using (public.is_admin());
+drop policy if exists "관리자 차량편성 지우기" on public.carpool_plans;
+create policy "관리자 차량편성 지우기" on public.carpool_plans
+  for delete using (public.is_admin());
+
+
+-- ════════════════════════════════════════
+-- admin.sql
+-- ════════════════════════════════════════
+-- 관리자 화면용 테이블 · 정책 · 함수
+-- members.sql 과 roles.sql(member_profiles.role, is_admin()) 을 먼저 실행한 뒤에 실행하세요.
+-- 여러 번 실행해도 괜찮습니다.
+--
+-- 여기서 만드는 것
+--   1. schedule_events      : 일정(달력). 누구나 읽고 관리자만 쓰기
+--   2. attendance_sessions  : 출석을 받을 모임(날짜·이름)
+--      attendance_records   : 누가 출석했는지. 본인은 오늘 열린 모임에만 체크, 관리자는 전부
+--   3. admin_member_list()  : 회원 명단 + 이메일 (관리자만)
+--   4. admin_dashboard()    : 대시보드 숫자 모음 (관리자만)
+
+-- 1. 일정 ------------------------------------------------------------------
+
+create table if not exists public.schedule_events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 50),
+  event_date date not null,
+  start_time text check (start_time ~ '^[0-2][0-9]:[0-5][0-9]$'),
+  place text check (char_length(place) <= 50),
+  category text not null default '모임'
+    check (category in ('예배', '교제', '봉사', '모임')),
+  memo text check (char_length(memo) <= 500),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists schedule_events_date_idx
+  on public.schedule_events (event_date, start_time);
+
+alter table public.schedule_events enable row level security;
+
+drop policy if exists "누구나 일정 읽기" on public.schedule_events;
+create policy "누구나 일정 읽기" on public.schedule_events
+  for select using (true);
+drop policy if exists "관리자 일정 쓰기" on public.schedule_events;
+create policy "관리자 일정 쓰기" on public.schedule_events
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- 2. 출석 ------------------------------------------------------------------
+
+create table if not exists public.attendance_sessions (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 50),
+  session_date date not null,
+  -- 열려 있는 동안에만 회원이 스스로 출석 체크할 수 있다.
+  is_open boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists attendance_sessions_date_idx
+  on public.attendance_sessions (session_date desc);
+
+create table if not exists public.attendance_records (
+  session_id uuid not null references public.attendance_sessions (id) on delete cascade,
+  member_id uuid not null default auth.uid() references public.member_profiles (id) on delete cascade,
+  method text not null default 'self' check (method in ('self', 'admin')),
+  checked_at timestamptz not null default now(),
+  primary key (session_id, member_id)
+);
+
+create index if not exists attendance_records_member_idx
+  on public.attendance_records (member_id);
+
+alter table public.attendance_sessions enable row level security;
+alter table public.attendance_records enable row level security;
+
+drop policy if exists "회원 출석 모임 읽기" on public.attendance_sessions;
+create policy "회원 출석 모임 읽기" on public.attendance_sessions
+  for select using (auth.uid() is not null);
+drop policy if exists "관리자 출석 모임 관리" on public.attendance_sessions;
+create policy "관리자 출석 모임 관리" on public.attendance_sessions
+  for all using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "본인 출석 기록 읽기" on public.attendance_records;
+create policy "본인 출석 기록 읽기" on public.attendance_records
+  for select using (auth.uid() = member_id);
+
+-- 본인은 '오늘(한국 시간) 열린 모임'에만 스스로 체크할 수 있다.
+drop policy if exists "본인 출석 체크" on public.attendance_records;
+create policy "본인 출석 체크" on public.attendance_records
+  for insert with check (
+    auth.uid() = member_id
+    and method = 'self'
+    and exists (
+      select 1 from public.attendance_sessions s
+      where s.id = session_id
+        and s.is_open
+        and s.session_date = (now() at time zone 'Asia/Seoul')::date
+    )
+  );
+
+drop policy if exists "관리자 출석 기록 관리" on public.attendance_records;
+create policy "관리자 출석 기록 관리" on public.attendance_records
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- 3. 회원 명단 (이메일 포함, 관리자만) ---------------------------------------
+
+drop function if exists public.admin_member_list();
+create function public.admin_member_list()
+returns table (
+  id uuid,
+  email text,
+  name text,
+  phone text,
+  birth_date date,
+  gender text,
+  has_car boolean,
+  car_seats smallint,
+  marital_status text,
+  salvation_date date,
+  role text,
+  created_at timestamptz,
+  last_sign_in_at timestamptz
+)
+language sql
+stable
+security definer set search_path = public
+as $$
+  select p.id, u.email::text, p.name, p.phone, p.birth_date, p.gender,
+         p.has_car, p.car_seats, p.marital_status, p.salvation_date,
+         p.role, p.created_at, u.last_sign_in_at
+  from public.member_profiles p
+  join auth.users u on u.id = p.id
+  where public.is_admin()
+  order by p.name;
+$$;
+
+revoke all on function public.admin_member_list() from public, anon;
+grant execute on function public.admin_member_list() to authenticated;
+
+-- 4. 대시보드 숫자 (관리자만) -------------------------------------------------
+
+drop function if exists public.admin_dashboard();
+create function public.admin_dashboard()
+returns jsonb
+language plpgsql
+stable
+security definer set search_path = public
+as $$
+declare
+  today date := (now() at time zone 'Asia/Seoul')::date;
+  result jsonb;
+  push_count bigint;
+begin
+  if not public.is_admin() then
+    raise exception '관리자만 볼 수 있어요.' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'member_count', (select count(*) from public.member_profiles),
+    'admin_count', (select count(*) from public.member_profiles where role = 'admin'),
+    'new_member_count', (select count(*) from public.member_profiles
+                         where created_at >= now() - interval '30 days'),
+    'car_owner_count', (select count(*) from public.member_profiles where has_car),
+    'married_count', (select count(*) from public.member_profiles where marital_status = 'married'),
+    'salvation_this_month', (select count(*) from public.member_profiles
+                             where extract(month from salvation_date) = extract(month from today)),
+    'notice_count', (select count(*) from public.notices),
+    'upcoming_event_count', (select count(*) from public.schedule_events
+                             where event_date between today and today + 30),
+    'prayer_week_count', (select count(*) from public.prayer_requests
+                          where created_at >= now() - interval '7 days'),
+    'album_count', (select count(*) from public.photo_albums),
+    'photo_count', (select count(*) from public.photo_posts),
+    'channel_post_week_count', (select count(*) from public.channel_posts
+                                where created_at >= now() - interval '7 days'),
+    'latest_session', (
+      select jsonb_build_object(
+        'id', s.id, 'title', s.title, 'session_date', s.session_date,
+        'attended', (select count(*) from public.attendance_records r where r.session_id = s.id)
+      )
+      from public.attendance_sessions s
+      order by s.session_date desc, s.created_at desc
+      limit 1
+    )
+  ) into result;
+
+  -- 푸시 알림 테이블(push.sql)은 아직 없을 수도 있어서 따로 센다.
+  if to_regclass('public.push_subscriptions') is not null then
+    execute 'select count(*) from public.push_subscriptions' into push_count;
+  end if;
+
+  return result || jsonb_build_object('push_subscriber_count', push_count);
+end;
+$$;
+
+revoke all on function public.admin_dashboard() from public, anon;
+grant execute on function public.admin_dashboard() to authenticated;
+

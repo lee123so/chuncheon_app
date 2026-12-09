@@ -1,3 +1,4 @@
+import { getAuthHeaders, requireLogin } from "@/apis/supabaseAuth";
 /**
  * 부서 채널 API (채널 공지 + 게시물)
  *
@@ -38,11 +39,8 @@ type ChannelPostRow = {
   created_at: string;
 };
 
-const getHeaders = (extra: Record<string, string> = {}) => ({
-  apikey: SUPABASE_ANON_KEY,
-  Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-  ...extra,
-});
+/** 로그인했으면 그 토큰으로 요청한다. (Supabase 정책이 작성자·관리자를 이 토큰으로 판단) */
+const getHeaders = (extra: Record<string, string> = {}) => getAuthHeaders(extra);
 
 const toChannelPost = (row: ChannelPostRow): ChannelPost => ({
   id: String(row.id),
@@ -92,7 +90,7 @@ export const fetchChannelPostListApi = async (
     : "";
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*${channelFilter}&order=created_at.desc`,
-    { headers: getHeaders(), cache: "no-store" }
+    { headers: await getHeaders(), cache: "no-store" }
   );
 
   if (!response.ok) throw new Error("채널 글을 불러오지 못했어요.");
@@ -109,7 +107,7 @@ export const fetchChannelPostApi = async (id: string): Promise<ChannelPost | nul
 
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&id=eq.${encodeURIComponent(id)}`,
-    { headers: getHeaders(), cache: "no-store" }
+    { headers: await getHeaders(), cache: "no-store" }
   );
 
   if (!response.ok) throw new Error("글을 불러오지 못했어요.");
@@ -146,9 +144,10 @@ export const createChannelPostApi = async ({
     return post;
   }
 
+  await requireLogin();
   const response = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE_NAME}`, {
     method: "POST",
-    headers: getHeaders({
+    headers: await getHeaders({
       "Content-Type": "application/json",
       Prefer: "return=representation",
     }),

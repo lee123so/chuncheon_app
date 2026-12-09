@@ -20,7 +20,9 @@ alter table public.channel_posts enable row level security;
 
 -- 지금은 로그인 기능이 없어서 누구나 읽고 쓸 수 있게 둡니다.
 -- 로그인이 생기면 공지(type = 'notice')는 부서장만 쓰도록 좁혀 주세요.
+drop policy if exists "누구나 채널 글 읽기" on public.channel_posts;
 create policy "누구나 채널 글 읽기" on public.channel_posts
   for select using (true);
+drop policy if exists "누구나 채널 글 쓰기" on public.channel_posts;
 create policy "누구나 채널 글 쓰기" on public.channel_posts
   for insert with check (true);

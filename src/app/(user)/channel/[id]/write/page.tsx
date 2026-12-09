@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, Key, Suspense, useEffect, useState } from "react";
+
+import { getSession } from "@/apis/supabaseAuth";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button, Input, Tab, Tabs, Textarea } from "@heroui/react";
@@ -24,6 +26,13 @@ const ChannelWriteForm = () => {
   );
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
+
+  // 로그인했으면 이름을 미리 채워 둔다.
+  useEffect(() => {
+    const name = getSession()?.name;
+
+    if (name) setAuthor((prev) => prev || name);
+  }, []);
   const [content, setContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");

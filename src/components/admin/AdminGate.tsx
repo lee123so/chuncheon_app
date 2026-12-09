@@ -6,7 +6,7 @@ import { Button, Card, CardBody, Spinner } from "@heroui/react";
 import { LockClosedIcon } from "@heroicons/react/24/outline";
 
 import { checkIsAdminApi, isAdminConnected } from "@/apis/adminApi";
-import { getSession } from "@/apis/memberApi";
+import { getSession } from "@/apis/supabaseAuth";
 
 /**
  * 관리자 화면 잠금.

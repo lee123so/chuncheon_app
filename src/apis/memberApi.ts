@@ -31,21 +31,26 @@ export type NewMember = MemberProfile & {
   password: string;
 };
 
-export type MemberSession = {
-  email: string;
-  name: string;
-  accessToken?: string;
-};
+import {
+  MemberRole,
+  MemberSession,
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+  getAuthHeaders,
+  getSession,
+  setSession,
+  toSession,
+} from "@/apis/supabaseAuth";
+
+export type { MemberSession } from "@/apis/supabaseAuth";
+export { getSession } from "@/apis/supabaseAuth";
 
 export type SignUpResult = {
   /** 이메일 확인이 켜진 Supabase 프로젝트면 메일 확인 후에 로그인할 수 있다. */
   isEmailConfirmationRequired: boolean;
 };
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const LOCAL_MEMBER_KEY = "chuncheon-members";
-const SESSION_KEY = "chuncheon-session";
 
 export const isMemberConnected = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
@@ -84,21 +89,58 @@ const getLocalMemberList = (): LocalMember[] => {
   }
 };
 
-const setSession = (session: MemberSession) => {
-  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-};
+export const logout = async () => {
+  const session = getSession();
 
-export const getSession = (): MemberSession | null => {
-  if (typeof window === "undefined") return null;
-  try {
-    return JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
-  } catch {
-    return null;
+  setSession(null);
+  if (isMemberConnected && session?.accessToken) {
+    // 서버 쪽 refreshToken 도 무효로 만든다. 실패해도 이 기기에서는 이미 로그아웃됐다.
+    await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+    }).catch(() => undefined);
   }
 };
 
-export const logout = () => {
-  localStorage.removeItem(SESSION_KEY);
+/** 로그인한 사람의 역할(관리자/일반)을 받아 온다. roles.sql 을 아직 안 돌렸으면 member. */
+const fetchMyRoleApi = async (accessToken: string): Promise<MemberRole> => {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/my_member_role`, {
+      method: "POST",
+      headers: {
+        ...getHeaders(),
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: "{}",
+    });
+
+    if (!response.ok) return "member";
+
+    return (await response.json()) === "admin" ? "admin" : "member";
+  } catch {
+    return "member";
+  }
+};
+
+/** 저장된 세션의 역할을 다시 확인한다. (관리자 지정 직후 새로고침용) */
+export const refreshMyRoleApi = async (): Promise<MemberSession | null> => {
+  const session = getSession();
+
+  if (!isMemberConnected || !session?.accessToken) return session;
+  const headers = await getAuthHeaders();
+  const accessToken = headers.Authorization.replace("Bearer ", "");
+  const role = await fetchMyRoleApi(accessToken);
+  const latest = getSession();
+
+  if (!latest) return null;
+  const next = { ...latest, role, isAdmin: role === "admin" };
+
+  setSession(next);
+
+  return next;
 };
 
 /** Supabase 에러 응답을 사람이 읽을 수 있는 문장으로 바꾼다. */
@@ -222,11 +264,12 @@ export const loginApi = async (
   }
 
   const body = await response.json();
-  const session = {
+  const role = await fetchMyRoleApi(String(body.access_token));
+  const session = toSession(body, {
     email: normalizedEmail,
-    name: String(body.user?.user_metadata?.name ?? ""),
-    accessToken: String(body.access_token),
-  };
+    role,
+    isAdmin: role === "admin",
+  });
 
   setSession(session);
 

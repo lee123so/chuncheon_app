@@ -1,4 +1,30 @@
-# 사진첩 연결하기 (Supabase)
+# Supabase 한 번에 설정하기
+
+**SQL Editor** 에 `supabase/all.sql` 을 통째로 붙여넣고 **Run** 하면 아래 기능의 테이블·정책이 모두 만들어집니다.
+(회원 → 사진첩 → 공지 → 기도 → 부서채널 → 차량편성 → 푸시 → 역할 순서. 여러 번 실행해도 괜찮아요.)
+각 파일을 고쳤다면 `sh supabase/build-all.sh` 로 all.sql 을 다시 만들어 주세요.
+
+## 회원 역할과 권한 (`roles.sql`)
+
+| 기능 | 읽기 | 쓰기 | 고치기·지우기 |
+|---|---|---|---|
+| 공지사항 | 누구나 | 관리자 | 관리자 |
+| 사진첩·기도부탁·부서채널 게시물 | 누구나 | 로그인 회원 | 본인 또는 관리자 |
+| 부서채널 공지 | 누구나 | 관리자 | 본인 또는 관리자 |
+| 차량편성 | 게시된 것은 누구나 | 관리자 | 관리자 |
+| 회원 인적사항 | 본인·관리자 | (가입 시 자동) | 본인·관리자 (역할은 관리자만) |
+
+처음 관리자는 가입한 뒤 SQL Editor 에서 한 번 지정합니다.
+
+```sql
+update public.member_profiles set role = 'admin'
+where id = (select id from auth.users where email = '관리자이메일');
+```
+
+그 다음부터는 관리자 화면에서 다른 임원을 지정할 수 있어요.
+앱은 `src/apis/supabaseAuth.ts` 의 로그인 토큰(자동 갱신)으로 요청하고, Supabase 의 `is_admin()` 이 권한을 판단합니다.
+
+## 사진첩 연결하기 (Supabase)
 
 환경변수가 없으면 사진첩은 **체험 모드**로 동작해서, 만든 앨범과 올린 사진이 그 기기에만 저장됩니다.
 모두가 같은 사진을 보려면 아래처럼 Supabase(무료)를 연결하세요.
@@ -52,3 +78,54 @@ Supabase 에서는 **로그인한 회원**만 편성을 저장하고 명단(이�
 
 부서 채널(사랑부·합심부·감사부 공지와 게시물)도 같은 Supabase 프로젝트를 씁니다.
 SQL Editor 에 `supabase/channel.sql` 을 한 번 더 붙여넣고 **Run** 하면 됩니다. 환경변수는 위와 같습니다.
+
+---
+
+## 푸시 알림 연결하기
+
+알림을 켠 기기 목록은 Supabase에 저장하고, 알림은 Vercel 서버에서 보냅니다.
+
+1. 위의 사진 게시판처럼 Supabase 프로젝트를 만들고, **SQL Editor** 에 `supabase/push.sql` 을 붙여넣고 **Run**.
+2. **Project Settings > API** 에서 `service_role` 키를 복사합니다. (절대 공개하면 안 되는 키예요)
+3. 컴퓨터 터미널에서 VAPID 키를 한 번만 만듭니다.
+   ```
+   npx web-push generate-vapid-keys
+   ```
+   `Public Key` 와 `Private Key` 두 줄이 나옵니다.
+4. Vercel **Settings > Environment Variables** 에 아래를 추가하고 다시 배포합니다.
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co      # 게시판과 같은 값
+SUPABASE_SERVICE_ROLE_KEY=eyJ...                       # 2번의 service_role 키
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=BPx...                    # 3번의 Public Key
+VAPID_PRIVATE_KEY=abc...                               # 3번의 Private Key
+VAPID_SUBJECT=mailto:관리자이메일@example.com
+```
+
+- 회원은 **내 정보 > 설정 > 푸시 알림** 을 켜면 됩니다.
+  아이폰은 iOS 16.4 이상에서, 사파리의 "홈 화면에 추가"로 설치한 앱에서만 켤 수 있어요.
+- 임원진은 관리자 화면(`/admin/push`)에서 보냅니다. 서버가 로그인 토큰으로 관리자인지 확인해요.
+  (스크립트에서 보내고 싶으면 `PUSH_ADMIN_SECRET` 환경변수를 넣고 `x-push-secret` 헤더로 보내도 됩니다.)
+- 서버 코드에서 공지/일정을 저장할 때 바로 보내려면 `src/lib/pushServer.ts` 의
+  `sendPushToAll({ title, body, url })` 을 부르면 됩니다.
+- VAPID 키를 바꾸면 기존 구독이 모두 무효가 되니 한 번 만든 키는 그대로 쓰세요.
+
+## 관리자 화면 (`/admin`)
+
+`supabase/admin.sql` 이 일정(`schedule_events`)·출석(`attendance_sessions`, `attendance_records`) 테이블과
+관리자용 함수(`admin_member_list`, `admin_dashboard`)를 만듭니다. `all.sql` 맨 뒤에 들어 있어요.
+
+임원(`role = 'admin'`) 계정으로 로그인하면 **내 정보 > 관리자 화면** 이 보이고, 다음을 할 수 있어요.
+
+| 메뉴 | 하는 일 |
+| --- | --- |
+| 대시보드 | 회원 수, 차량 보유, 이번 달 구원생일, 다가오는 일정, 최근 출석 등 |
+| 회원 | 가입 정보(연락처·생년월일·차량/인승·결혼 여부·구원생일) 보기·고치기, 임원 지정, CSV 내려받기 |
+| 공지 | 앱 전체 공지 쓰기·고정·삭제, 저장하면서 푸시 알림 보내기 |
+| 일정 | 일정 탭 달력 일정 추가(매주 반복)·수정·삭제 |
+| 출석 | 출석 받을 모임 열기/마감, 누가 왔는지 보기, 직접 체크 |
+| 기도부탁 · 앨범 · 부서 채널 | 부적절한 글·사진 삭제, 부서 공지 올리기 |
+| 카풀 | 차량 편성 (예전 `/admin/carpool`) |
+| 알림 | 알림을 켠 모든 회원에게 푸시 보내기 (예전 `/push/send`) |
+
+회원 출석 체크는 관리자가 그날 모임을 열어 두었을 때만, 한국 시간으로 그날에만 됩니다.

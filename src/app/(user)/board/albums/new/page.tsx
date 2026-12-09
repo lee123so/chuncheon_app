@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+
+import { getSession } from "@/apis/supabaseAuth";
 import { useRouter } from "next/navigation";
 import { Button, Input, Textarea } from "@heroui/react";
 
@@ -15,6 +17,13 @@ export default function AlbumCreatePage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [author, setAuthor] = useState("");
+
+  // 로그인했으면 이름을 미리 채워 둔다.
+  useEffect(() => {
+    const name = getSession()?.name;
+
+    if (name) setAuthor((prev) => prev || name);
+  }, []);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
