@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Avatar, Card, CardBody } from "@heroui/react";
 
 import PageHeader from "@/components/common/PageHeader";
+import PushSettingCard from "@/components/PushSettingCard";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import Section from "@/components/ui/Section";
 import { RightArrowIcon } from "@/config/icons";
@@ -85,6 +86,9 @@ export default function ProfilePage() {
                 <ThemeSwitcher />
               </CardBody>
             </Card>
+            <div className="mt-3">
+              <PushSettingCard />
+            </div>
           </Section>
 
           <Section>
