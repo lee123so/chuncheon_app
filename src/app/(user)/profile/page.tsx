@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Avatar, Card, CardBody } from "@heroui/react";
 
+import { checkIsAdminApi, isAdminConnected } from "@/apis/adminApi";
+import { getSession } from "@/apis/memberApi";
 import PageHeader from "@/components/common/PageHeader";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import Section from "@/components/ui/Section";
@@ -15,6 +18,17 @@ const menus = [
 ];
 
 export default function ProfilePage() {
+  // 임원(관리자) 계정이면 관리자 화면 바로가기를 보여 준다.
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!isAdminConnected) {
+      setIsAdmin(true);
+
+      return;
+    }
+    if (getSession()) checkIsAdminApi().then(setIsAdmin);
+  }, []);
   const stats = [
     { label: "출석률", value: `${profile.stats.attendanceRate}%` },
     { label: "묵상", value: `${profile.stats.meditationCount}회` },
@@ -94,7 +108,12 @@ export default function ProfilePage() {
             <Card className="w-full">
               <CardBody className="py-1">
                 <ul className="flex flex-col divide-y divide-gray-100 dark:divide-slate-800">
-                  {menus.map((m) => (
+                  {[
+                    ...menus,
+                    ...(isAdmin
+                      ? [{ label: "관리자 화면", href: "/admin" }]
+                      : []),
+                  ].map((m) => (
                     <li key={m.href}>
                       <Link
                         className="flex items-center justify-between py-3 text-sm text-gray-800 dark:text-gray-50"

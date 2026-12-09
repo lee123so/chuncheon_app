@@ -1,19 +1,76 @@
 "use client";
 
-import { useState } from "react";
-import { Button, Card, CardBody, CardHeader, Progress } from "@heroui/react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  Progress,
+  Spinner,
+} from "@heroui/react";
 import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/outline";
 
+import {
+  MyAttendance,
+  checkInApi,
+  fetchMyAttendanceApi,
+} from "@/apis/attendanceApi";
 import PageHeader from "@/components/common/PageHeader";
 import Section from "@/components/ui/Section";
-import { attendanceRecords } from "@/data/sample";
 
 export default function AttendancePage() {
-  // 백엔드 연결 전이라 체크 상태는 이 화면에서만 유지돼요.
-  const [checkedIn, setCheckedIn] = useState(false);
+  const [attendance, setAttendance] = useState<MyAttendance | null>(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const attendedCount = attendanceRecords.filter((r) => r.attended).length;
-  const rate = Math.round((attendedCount / attendanceRecords.length) * 100);
+  const load = () =>
+    fetchMyAttendanceApi()
+      .then(setAttendance)
+      .catch((error: Error) => setErrorMessage(error.message));
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const handleCheckIn = async () => {
+    if (!attendance?.todaySession) return;
+    setIsChecking(true);
+    setErrorMessage("");
+    try {
+      await checkInApi(attendance.todaySession.id);
+      if (attendance.isSample) {
+        setAttendance({ ...attendance, isTodayChecked: true });
+      } else {
+        await load();
+      }
+    } catch (error) {
+      setErrorMessage((error as Error).message);
+    }
+    setIsChecking(false);
+  };
+
+  if (!attendance && !errorMessage) {
+    return (
+      <div>
+        <PageHeader
+          description="모임에 참석했다면 출석을 체크해요."
+          title="출석"
+        />
+        <div className="flex justify-center py-20">
+          <Spinner />
+        </div>
+      </div>
+    );
+  }
+
+  const recordList = attendance?.recordList ?? [];
+  const attendedCount = recordList.filter((r) => r.attended).length;
+  const rate = recordList.length
+    ? Math.round((attendedCount / recordList.length) * 100)
+    : 0;
+  const todaySession = attendance?.todaySession;
 
   return (
     <div>
@@ -27,41 +84,81 @@ export default function AttendancePage() {
           <Section>
             <Card className="w-full">
               <CardBody className="flex flex-col items-center gap-3 py-6">
-                <p className="text-sm text-color_text_highlight">오늘의 모임</p>
-                <p className="text-xl font-bold text-gray-800 dark:text-gray-50">
-                  수요예배
-                </p>
-                <Button
-                  className="w-full max-w-xs"
-                  color={checkedIn ? "success" : "primary"}
-                  isDisabled={checkedIn}
-                  radius="full"
-                  onPress={() => setCheckedIn(true)}
-                >
-                  {checkedIn ? "출석 완료" : "출석 체크하기"}
-                </Button>
+                {attendance &&
+                !attendance.isLoggedIn &&
+                !attendance.isSample ? (
+                  <>
+                    <p className="text-sm text-color_text_highlight">
+                      출석 체크는 로그인 후에 할 수 있어요.
+                    </p>
+                    <Button
+                      as={Link}
+                      className="w-full max-w-xs"
+                      color="primary"
+                      href="/auth/login?next=/attendance"
+                      radius="full"
+                    >
+                      로그인하기
+                    </Button>
+                  </>
+                ) : todaySession ? (
+                  <>
+                    <p className="text-sm text-color_text_highlight">
+                      오늘의 모임
+                    </p>
+                    <p className="text-xl font-bold text-gray-800 dark:text-gray-50">
+                      {todaySession.title}
+                    </p>
+                    <Button
+                      className="w-full max-w-xs"
+                      color={attendance?.isTodayChecked ? "success" : "primary"}
+                      isDisabled={attendance?.isTodayChecked}
+                      isLoading={isChecking}
+                      radius="full"
+                      onPress={handleCheckIn}
+                    >
+                      {attendance?.isTodayChecked
+                        ? "출석 완료"
+                        : "출석 체크하기"}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-color_text_highlight">
+                      오늘의 모임
+                    </p>
+                    <p className="text-base font-semibold text-gray-500">
+                      오늘은 출석 받는 모임이 없어요.
+                    </p>
+                  </>
+                )}
+                {errorMessage && (
+                  <p className="text-xs text-danger">{errorMessage}</p>
+                )}
               </CardBody>
             </Card>
           </Section>
 
-          <Section>
-            <Card className="w-full px-2">
-              <CardHeader className="pb-0">
-                <p className="pt-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
-                  최근 출석률
-                </p>
-              </CardHeader>
-              <CardBody>
-                <Progress
-                  aria-label="출석률"
-                  color="primary"
-                  showValueLabel
-                  label={`${attendanceRecords.length}회 중 ${attendedCount}회 참석`}
-                  value={rate}
-                />
-              </CardBody>
-            </Card>
-          </Section>
+          {recordList.length > 0 && (
+            <Section>
+              <Card className="w-full px-2">
+                <CardHeader className="pb-0">
+                  <p className="pt-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+                    최근 출석률
+                  </p>
+                </CardHeader>
+                <CardBody>
+                  <Progress
+                    showValueLabel
+                    aria-label="출석률"
+                    color="primary"
+                    label={`${recordList.length}회 중 ${attendedCount}회 참석`}
+                    value={rate}
+                  />
+                </CardBody>
+              </Card>
+            </Section>
+          )}
         </div>
 
         <Section>
@@ -70,10 +167,15 @@ export default function AttendancePage() {
           </p>
           <Card className="w-full">
             <CardBody>
+              {recordList.length === 0 && (
+                <p className="py-6 text-center text-sm text-gray-400">
+                  아직 출석 기록이 없어요.
+                </p>
+              )}
               <ul className="flex flex-col">
-                {attendanceRecords.map((record) => (
+                {recordList.map((record) => (
                   <li
-                    key={`${record.date}-${record.title}`}
+                    key={record.sessionId}
                     className="flex items-center justify-between py-2"
                   >
                     <div>

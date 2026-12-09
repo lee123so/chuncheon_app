@@ -1,75 +1,88 @@
 "use client";
 
-import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { Button, Card, CardBody, Input } from "@heroui/react";
+import Link from "next/link";
+import { ReactNode, useEffect, useState } from "react";
+import { Button, Card, CardBody, Spinner } from "@heroui/react";
+import { LockClosedIcon } from "@heroicons/react/24/outline";
 
-import PageHeader from "@/components/common/PageHeader";
+import { checkIsAdminApi, isAdminConnected } from "@/apis/adminApi";
+import { getSession } from "@/apis/memberApi";
 
 /**
  * 관리자 화면 잠금.
  *
- * 아직 회원 역할(관리자/일반)이 없어서 관리자 코드로만 막는다.
- * 코드는 NEXT_PUBLIC_ADMIN_CODE 환경변수로 정하고, 없으면 체험용 "0000" 이다.
- * 브라우저에서 확인하는 간단한 잠금이라 보안 장치는 아니다.
- * 실제로 데이터를 지키는 건 Supabase 정책(supabase/carpool.sql)이다.
+ * Supabase 가 연결되어 있으면 로그인한 회원의 역할(member_profiles.role)이
+ * 'admin' 인지 Supabase 에 물어보고, 관리자일 때만 화면을 보여 준다.
+ * 화면을 가려도 데이터는 Supabase 정책(is_admin())이 따로 지킨다.
+ *
+ * Supabase 가 연결되지 않은 체험 모드에서는 누구나 들어와 둘러볼 수 있다.
  */
-const ADMIN_CODE = process.env.NEXT_PUBLIC_ADMIN_CODE || "0000";
-const ADMIN_UNLOCK_KEY = "chuncheon-admin-unlocked";
+type GateState = "checking" | "demo" | "no-login" | "not-admin" | "admin";
 
 export default function AdminGate({ children }: { children: ReactNode }) {
-  const [isUnlocked, setIsUnlocked] = useState(false);
-  const [isReady, setIsReady] = useState(false);
-  const [code, setCode] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const [state, setState] = useState<GateState>("checking");
 
   useEffect(() => {
-    setIsUnlocked(sessionStorage.getItem(ADMIN_UNLOCK_KEY) === "true");
-    setIsReady(true);
-  }, []);
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    if (code !== ADMIN_CODE) {
-      setErrorMessage("관리자 코드가 맞지 않아요.");
+    if (!isAdminConnected) {
+      setState("demo");
 
       return;
     }
-    sessionStorage.setItem(ADMIN_UNLOCK_KEY, "true");
-    setIsUnlocked(true);
-  };
+    if (!getSession()) {
+      setState("no-login");
 
-  if (!isReady) return null;
-  if (isUnlocked) return <>{children}</>;
+      return;
+    }
+    checkIsAdminApi().then((isAdmin) =>
+      setState(isAdmin ? "admin" : "not-admin"),
+    );
+  }, []);
+
+  if (state === "checking") {
+    return (
+      <div className="flex justify-center py-20">
+        <Spinner label="관리자 권한을 확인하고 있어요" />
+      </div>
+    );
+  }
+
+  if (state === "admin" || state === "demo") {
+    return (
+      <>
+        {state === "demo" && (
+          <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2 text-xs text-amber-700 dark:bg-amber-900/30 dark:text-amber-200">
+            체험 모드예요. Supabase 를 연결하면 관리자 역할을 가진 회원만 들어올
+            수 있어요.
+          </p>
+        )}
+        {children}
+      </>
+    );
+  }
 
   return (
-    <div>
-      <PageHeader description="임원만 들어올 수 있어요." title="관리자" />
-      <Card className="mt-4 w-full">
-        <CardBody>
-          <form className="flex flex-col gap-3" onSubmit={handleSubmit}>
-            <Input
-              errorMessage={errorMessage}
-              inputMode="numeric"
-              isInvalid={Boolean(errorMessage)}
-              label="관리자 코드"
-              type="password"
-              value={code}
-              onValueChange={(value) => {
-                setCode(value);
-                setErrorMessage("");
-              }}
-            />
-            {!process.env.NEXT_PUBLIC_ADMIN_CODE && (
-              <p className="text-xs text-color_text_highlight">
-                체험 모드 코드는 0000 이에요.
-              </p>
-            )}
-            <Button color="primary" type="submit">
-              들어가기
-            </Button>
-          </form>
-        </CardBody>
-      </Card>
-    </div>
+    <Card className="mx-auto mt-10 w-full max-w-md">
+      <CardBody className="flex flex-col items-center gap-3 py-8 text-center">
+        <LockClosedIcon className="size-10 text-gray-400" />
+        <p className="font-semibold text-gray-800 dark:text-gray-50">
+          {state === "no-login"
+            ? "관리자 화면은 로그인 후에 들어올 수 있어요."
+            : "관리자 권한이 없는 계정이에요."}
+        </p>
+        <p className="text-xs text-color_text_highlight">
+          {state === "no-login"
+            ? "임원 계정으로 로그인해 주세요."
+            : "권한이 필요하면 다른 관리자에게 임원 지정을 부탁해 주세요."}
+        </p>
+        <Button
+          as={Link}
+          color="primary"
+          href={state === "no-login" ? "/auth/login?next=/admin" : "/home"}
+          radius="full"
+        >
+          {state === "no-login" ? "로그인하러 가기" : "홈으로"}
+        </Button>
+      </CardBody>
+    </Card>
   );
 }

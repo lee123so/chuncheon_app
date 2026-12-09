@@ -24,7 +24,10 @@ export default function LoginForm() {
         String(formData.get("email")),
         String(formData.get("password")),
       );
-      router.push("/home");
+      // 관리자 화면 등에서 넘어왔으면 그 화면으로 돌려보낸다. (같은 사이트 경로만)
+      const next = new URLSearchParams(window.location.search).get("next");
+
+      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/home");
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "로그인하지 못했어요.",
