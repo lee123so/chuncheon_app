@@ -14,3 +14,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 ```
 
 로컬에서 쓸 때는 같은 두 줄을 `.env.local` 에 넣으면 됩니다.
+
+## 부서 채널
+
+부서 채널(사랑부·합심부·감사부 공지와 게시물)도 같은 Supabase 프로젝트를 씁니다.
+SQL Editor 에 `supabase/channel.sql` 을 한 번 더 붙여넣고 **Run** 하면 됩니다. 환경변수는 위와 같습니다.

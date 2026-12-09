@@ -28,6 +28,7 @@ import Link from "next/link";
 import { imageList, rankData } from "@/data/test";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
+import { channelList } from "@/data/channel";
 export default function MobileView() {
   return (
     <div className="">
@@ -82,6 +83,29 @@ export default function MobileView() {
           >
             <ArrowRightIcon width={15} strokeWidth={"2"} />
           </Button>
+        </div>
+      </Section>
+      <Section>
+        <div className="flex items-center justify-between pb-2">
+          <p className="text-sm font-semibold text-color_text_sub">부서 채널</p>
+          <Link
+            className="flex items-center gap-0.5 text-xs text-gray-400"
+            href="/channel"
+          >
+            전체 보기 <RightArrowIcon />
+          </Link>
+        </div>
+        <div className="flex gap-2">
+          {channelList.map((channel) => (
+            <Link
+              key={channel.id}
+              className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-3 text-sm font-semibold ${channel.colorClass}`}
+              href={`/channel/${channel.id}`}
+            >
+              <span className="text-xl">{channel.emoji}</span>
+              {channel.name}
+            </Link>
+          ))}
         </div>
       </Section>
       <Section>
