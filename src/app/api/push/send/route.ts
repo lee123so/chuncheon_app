@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "crypto";
+
 import { NextResponse } from "next/server";
 
 import { getMissingPushEnvList, sendPushToAll } from "@/lib/pushServer";
@@ -13,12 +14,19 @@ const isSecretValid = (secret: string) => {
   const a = Buffer.from(secret);
   const b = Buffer.from(ADMIN_SECRET);
 
-  return a.length === b.length && timingSafeEqual(new Uint8Array(a), new Uint8Array(b));
+  return (
+    a.length === b.length &&
+    timingSafeEqual(new Uint8Array(a), new Uint8Array(b))
+  );
 };
 
 /** 로그인 토큰으로 Supabase 에 관리자(is_admin)인지 물어본다. */
 const isAdminToken = async (authorization: string) => {
-  if (!authorization.startsWith("Bearer ") || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  if (
+    !authorization.startsWith("Bearer ") ||
+    !SUPABASE_URL ||
+    !SUPABASE_ANON_KEY
+  ) {
     return false;
   }
   try {
@@ -53,7 +61,7 @@ export async function POST(request: Request) {
   if (missing.length > 0) {
     return NextResponse.json(
       { error: "푸시 알림 서버 설정이 아직 안 되어 있어요.", missing },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -64,7 +72,7 @@ export async function POST(request: Request) {
   if (!isAuthorized) {
     return NextResponse.json(
       { error: "관리자 계정으로 로그인해야 알림을 보낼 수 있어요." },
-      { status: 401 }
+      { status: 401 },
     );
   }
 
@@ -76,12 +84,14 @@ export async function POST(request: Request) {
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   const text = typeof body?.body === "string" ? body.body.trim() : "";
   const url =
-    typeof body?.url === "string" && body.url.startsWith("/") ? body.url : "/home";
+    typeof body?.url === "string" && body.url.startsWith("/")
+      ? body.url
+      : "/home";
 
   if (!title || title.length > 60 || text.length > 200) {
     return NextResponse.json(
       { error: "제목(60자 이내)과 내용(200자 이내)을 확인해 주세요." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -90,6 +100,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, ...result });
   } catch {
-    return NextResponse.json({ error: "알림을 보내지 못했어요." }, { status: 500 });
+    return NextResponse.json(
+      { error: "알림을 보내지 못했어요." },
+      { status: 500 },
+    );
   }
 }
