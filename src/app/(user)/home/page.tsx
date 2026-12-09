@@ -24,6 +24,7 @@ import {
 import SubCard from "@/components/SubCard";
 import CustomSlider from "@/components/CustomSlider";
 import { ReactNode } from "react";
+import Link from "next/link";
 import { imageList, rankData } from "@/data/test";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
@@ -137,9 +138,15 @@ export default function MobileView() {
         </Card>
       </Section>
       <Section>
-        <p className="text-sm font-semibold py-4 text-color_text_sub">
-          부서 후기
-        </p>
+        <div className="flex items-center justify-between py-4">
+          <p className="text-sm font-semibold text-color_text_sub">부서 후기</p>
+          <Link
+            className="flex items-center gap-0.5 text-xs text-gray-400"
+            href="/board"
+          >
+            사진 게시판 <RightArrowIcon />
+          </Link>
+        </div>
         <div>
           <CustomSlider
             spaceBetween={10}
