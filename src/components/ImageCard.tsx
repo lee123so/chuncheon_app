@@ -1,12 +1,21 @@
+import Link from "next/link";
 import { Card, CardBody, CardFooter, Image } from "@heroui/react";
 
-export default function ImageCard({ data }: any) {
+export type ImageCardData = {
+  title: string;
+  img: string;
+  createAt: string;
+  /** 누르면 이동할 주소 */
+  href?: string;
+};
+
+export default function ImageCard({ data }: { data: ImageCardData }) {
   return (
     <Card
-      isPressable
+      isPressable={Boolean(data.href)}
+      {...(data.href ? { as: Link, href: data.href } : {})}
       className="w-full"
       shadow="sm"
-      onPress={() => console.log("item pressed")}
     >
       <CardBody className="overflow-visible p-0">
         <Image

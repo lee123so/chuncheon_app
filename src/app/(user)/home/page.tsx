@@ -24,7 +24,10 @@ import SubCard from "@/components/SubCard";
 import CustomSlider from "@/components/CustomSlider";
 import { ReactNode } from "react";
 import Link from "next/link";
-import { imageList } from "@/data/test";
+import { fetchAlbumListApi, getRelativeTime } from "@/apis/boardApi";
+import { fetchMyProfileApi, getSession } from "@/apis/memberApi";
+import { fetchMyAttendanceApi, getTodayKey } from "@/apis/attendanceApi";
+import { fetchNextScheduleApi } from "@/apis/scheduleApi";
 import { MannaRank, fetchMannaRankingApi } from "@/apis/mannaApi";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
@@ -33,12 +36,63 @@ import NoticeListItem from "@/components/notice/NoticeListItem";
 import { Notice, fetchNoticeListApi } from "@/apis/noticeApi";
 import { useEffect, useState } from "react";
 import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
+/** 홈의 출석 카드 문구: 오늘 열린 모임 → 다음 일정 순으로 알려 준다. */
+const loadAttendanceText = async () => {
+  try {
+    const attendance = await fetchMyAttendanceApi();
+
+    if (attendance.todaySession) {
+      return attendance.isTodayChecked
+        ? `오늘 ${attendance.todaySession.title}\n출석 완료!`
+        : `오늘 ${attendance.todaySession.title}\n출석을 받고 있어요.`;
+    }
+    const next = await fetchNextScheduleApi(getTodayKey());
+
+    if (next) {
+      const [, month, day] = next.date.split("-").map(Number);
+
+      return `다음 모임은\n${month}/${day} ${next.title}`;
+    }
+  } catch {
+    // 불러오지 못하면 기본 문구를 쓴다.
+  }
+
+  return "오늘 출석할\n모임을 확인해요.";
+};
+
 export default function MobileView() {
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
   const [mannaRanking, setMannaRanking] = useState<MannaRank[]>([]);
+  const [greetingName, setGreetingName] = useState("");
+  const [attendanceText, setAttendanceText] = useState("오늘 출석할\n모임을 확인해요.");
+  const [albumCardList, setAlbumCardList] = useState<
+    { title: string; img: string; createAt: string; href: string }[]
+  >([]);
 
   useEffect(() => {
-    fetchNoticeListApi().then(setNoticeList);
+    fetchNoticeListApi()
+      .then(setNoticeList)
+      .catch(() => setNoticeList([]));
+    setGreetingName(getSession()?.name ?? "");
+    fetchMyProfileApi()
+      .then((me) => me && setGreetingName(`${me.name} ${me.title}`.trim()))
+      .catch(() => undefined);
+    loadAttendanceText().then(setAttendanceText);
+    fetchAlbumListApi()
+      .then((albumList) =>
+        setAlbumCardList(
+          albumList
+            .filter((album) => album.coverUrl)
+            .slice(0, 6)
+            .map((album) => ({
+              title: album.title,
+              img: album.coverUrl,
+              createAt: album.createdAt ? getRelativeTime(album.createdAt) : "",
+              href: `/board/albums/${album.id}`,
+            })),
+        ),
+      )
+      .catch(() => setAlbumCardList([]));
     fetchMannaRankingApi(10)
       .then(setMannaRanking)
       .catch(() => setMannaRanking([]));
@@ -62,15 +116,19 @@ export default function MobileView() {
           {/* Category Section */}
           <Section>
             <h3 className="pb-2">
-              <span className="font-bold  text-lg">이희수 형제</span> 님
-              안녕하세요.
+              {greetingName && (
+                <span className="font-bold  text-lg">{greetingName} </span>
+              )}
+              님 안녕하세요.
             </h3>
             <div className="flex gap-3">
-              <SubCard
-                title="출석 체크"
-                contnet={`오늘은 토요교제가\n있는 날이에요.`}
-                icon={<CheckSubIcon1 />}
-              />
+              <Link className="w-full" href="/attendance">
+                <SubCard
+                  title="출석 체크"
+                  contnet={attendanceText}
+                  icon={<CheckSubIcon1 />}
+                />
+              </Link>
               <Link className="w-full" href="/bible">
                 <SubCard
                   title="오늘의 만나"
@@ -200,6 +258,11 @@ export default function MobileView() {
               </Link>
             </div>
             <div>
+              {albumCardList.length === 0 ? (
+                <p className="rounded-2xl bg-gray-100 px-4 py-6 text-center text-sm text-default-500 dark:bg-slate-800">
+                  아직 올라온 사진이 없어요. 첫 앨범을 만들어 보세요.
+                </p>
+              ) : (
               <CustomSlider
                 spaceBetween={10}
                 slidesPerView={2}
@@ -208,10 +271,11 @@ export default function MobileView() {
                   1024: { slidesPerView: 2 },
                 }}
                 customClass="h-full"
-                data={imageList}
+                data={albumCardList}
                 autoplay={true}
                 renderSlide={ImageCard}
               />
+              )}
             </div>
           </Section>
         </div>

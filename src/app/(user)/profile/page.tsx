@@ -4,7 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Avatar, Card, CardBody } from "@heroui/react";
 
-import { logout, refreshMyRoleApi } from "@/apis/memberApi";
+import {
+  MyProfile,
+  fetchMyProfileApi,
+  logout,
+  refreshMyRoleApi,
+} from "@/apis/memberApi";
+import { fetchMyAttendanceApi, getAttendanceRate } from "@/apis/attendanceApi";
 import { MyMannaStats, fetchMyMannaStatsApi } from "@/apis/mannaApi";
 import {
   MemberSession,
@@ -17,7 +23,7 @@ import PushSettingCard from "@/components/PushSettingCard";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import Section from "@/components/ui/Section";
 import { RightArrowIcon } from "@/config/icons";
-import { profile } from "@/data/sample";
+import { channelList } from "@/data/channel";
 
 const guestMenus = [
   { label: "로그인", href: "/auth/login" },
@@ -27,11 +33,19 @@ const guestMenus = [
 export default function ProfilePage() {
   const [session, setSessionState] = useState<MemberSession | null>(null);
   const [mannaStats, setMannaStats] = useState<MyMannaStats | null>(null);
+  const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
+  const [attendanceRate, setAttendanceRate] = useState<number | null>(null);
 
   useEffect(() => {
     fetchMyMannaStatsApi()
       .then(setMannaStats)
       .catch(() => setMannaStats(null));
+    fetchMyProfileApi()
+      .then(setMyProfile)
+      .catch(() => setMyProfile(null));
+    fetchMyAttendanceApi()
+      .then(({ recordList }) => setAttendanceRate(getAttendanceRate(recordList)))
+      .catch(() => setAttendanceRate(null));
   }, [session?.userId]);
 
   useEffect(() => {
@@ -49,10 +63,21 @@ export default function ProfilePage() {
       ? [{ label: "관리자 화면", href: "/admin" }]
       : []
     : guestMenus;
-  const displayName = session?.name || profile.name;
+  const displayName = myProfile?.name || session?.name || "";
+  const departmentName =
+    channelList.find((channel) => channel.id === myProfile?.departmentId)
+      ?.name ?? "부서 배정 전";
+  const joinedAt = myProfile?.joinedAt
+    ? `${new Date(myProfile.joinedAt).getFullYear()}.${String(
+        new Date(myProfile.joinedAt).getMonth() + 1,
+      ).padStart(2, "0")}부터 함께해요`
+    : "";
 
   const stats = [
-    { label: "출석률", value: `${profile.stats.attendanceRate}%` },
+    {
+      label: "출석률",
+      value: attendanceRate === null ? "-" : `${attendanceRate}%`,
+    },
     { label: "만나", value: `${mannaStats?.count ?? 0}회` },
     {
       label: "만나 랭킹",
@@ -78,11 +103,10 @@ export default function ProfilePage() {
                 />
                 <div>
                   <p className="text-lg font-bold text-gray-800 dark:text-gray-50">
-                    {displayName} {profile.title}
+                    {displayName} {myProfile?.title}
                   </p>
                   <span className="text-xs font-light text-color_text_highlight">
-                    {profile.department} · {profile.joinedAt.replace("-", ".")}
-                    부터 함께해요
+                    {[departmentName, joinedAt].filter(Boolean).join(" · ")}
                   </span>
                 </div>
               </CardBody>

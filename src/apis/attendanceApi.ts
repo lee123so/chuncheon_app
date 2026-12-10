@@ -162,3 +162,11 @@ export const checkInApi = async (sessionId: string) => {
     throw new Error("출석 체크를 하지 못했어요. 출석이 마감되었을 수 있어요.");
   }
 };
+
+/** 출석률(%) — 지금까지 열린 모임 중 출석한 비율. 모임이 없으면 null */
+export const getAttendanceRate = (recordList: MyAttendanceRecord[]) => {
+  if (recordList.length === 0) return null;
+  const attendedCount = recordList.filter((record) => record.attended).length;
+
+  return Math.round((attendedCount / recordList.length) * 100);
+};

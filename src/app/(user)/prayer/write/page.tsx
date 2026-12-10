@@ -29,7 +29,10 @@ export default function PrayerWritePage() {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    setAuthor(localStorage.getItem(AUTHOR_STORAGE_KEY) ?? "");
+    // 처음 쓰면 로그인한 회원 이름을 작성자로 채워 둔다.
+    setAuthor(
+      localStorage.getItem(AUTHOR_STORAGE_KEY) ?? getSession()?.name ?? "",
+    );
   }, []);
 
   const hasRequiredFields = Boolean(content.trim() && author.trim());

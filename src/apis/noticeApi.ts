@@ -2,10 +2,11 @@
  * 공지사항 API
  *
  * NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY 가 설정되어 있으면
- * Supabase 의 notices 테이블에서 읽어 오고, 없거나 테이블이 비어 있으면
+ * Supabase 의 notices 테이블에서 읽어 온다. 연결되지 않은 체험 모드에서만
  * 샘플 공지(src/data/sample.ts)를 보여 준다. 테이블 만드는 방법은 supabase/notices.sql 참고.
  */
 
+import { getAuthHeaders } from "@/apis/supabaseAuth";
 import { Notice, NoticeCategory, noticeList } from "@/data/sample";
 
 export type { Notice, NoticeCategory };
@@ -44,30 +45,20 @@ const sortNotices = (list: Notice[]) =>
       b.createdAt.localeCompare(a.createdAt),
   );
 
-const fetchRemoteList = async (): Promise<Notice[] | null> => {
-  if (!isConnected) return null;
-  try {
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&order=is_pinned.desc,created_at.desc`,
-      {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        },
-      },
-    );
+const fetchRemoteList = async (): Promise<Notice[]> => {
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/${TABLE_NAME}?select=*&order=is_pinned.desc,created_at.desc`,
+    { headers: await getAuthHeaders(), cache: "no-store" },
+  );
 
-    if (!response.ok) return null;
-    const rows = (await response.json()) as NoticeRow[];
+  if (!response.ok) throw new Error("공지사항을 불러오지 못했어요.");
+  const rows = (await response.json()) as NoticeRow[];
 
-    return rows.length ? rows.map(toNotice) : null;
-  } catch {
-    return null;
-  }
+  return rows.map(toNotice);
 };
 
 export const fetchNoticeListApi = async (): Promise<Notice[]> =>
-  sortNotices((await fetchRemoteList()) ?? noticeList);
+  sortNotices(isConnected ? await fetchRemoteList() : noticeList);
 
 export const fetchNoticeApi = async (id: string): Promise<Notice | null> =>
   (await fetchNoticeListApi()).find((notice) => notice.id === id) ?? null;

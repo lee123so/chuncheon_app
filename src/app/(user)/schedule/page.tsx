@@ -69,6 +69,7 @@ export default function SchedulePage() {
 
     return new Date(y, m - 1, 1);
   });
+  const [errorMessage, setErrorMessage] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   // Supabase 가 연결되어 있으면 불러오기 전까지 샘플을 보여 주지 않는다.
   const [eventList, setEventList] = useState<ScheduleItem[]>(
@@ -76,7 +77,9 @@ export default function SchedulePage() {
   );
 
   useEffect(() => {
-    fetchScheduleListApi().then(({ list }) => setEventList(list));
+    fetchScheduleListApi()
+      .then(({ list }) => setEventList(list))
+      .catch((error: Error) => setErrorMessage(error.message));
   }, []);
 
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function SchedulePage() {
           </p>
           {upcoming.length === 0 && (
             <p className="py-8 text-center text-sm text-gray-400">
-              예정된 일정이 없어요.
+              {errorMessage || "예정된 일정이 없어요."}
             </p>
           )}
           <div className="flex flex-col gap-4 md:grid md:grid-cols-2 lg:flex">

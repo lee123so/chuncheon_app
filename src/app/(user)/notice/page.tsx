@@ -21,10 +21,12 @@ export default function NoticePage() {
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     fetchNoticeListApi()
       .then(setNoticeList)
+      .catch((error: Error) => setErrorMessage(error.message))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -79,7 +81,7 @@ export default function NoticePage() {
           <CardBody className="py-1">
             {filteredList.length === 0 ? (
               <p className="py-16 text-center text-sm text-gray-400">
-                아직 등록된 공지가 없어요.
+                {errorMessage || "아직 등록된 공지가 없어요."}
               </p>
             ) : (
               <ul className="flex flex-col divide-y divide-gray-100 dark:divide-slate-800">

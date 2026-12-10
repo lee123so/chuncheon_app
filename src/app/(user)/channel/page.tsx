@@ -8,11 +8,12 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { fetchChannelPostListApi, isChannelConnected } from "@/apis/channelApi";
 import { getRelativeTime } from "@/apis/boardApi";
 import { ChannelPost, channelList } from "@/data/channel";
-import { profile } from "@/data/sample";
+import { fetchMyProfileApi } from "@/apis/memberApi";
 
 export default function ChannelListPage() {
   const [postList, setPostList] = useState<ChannelPost[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
+  const [myDepartmentId, setMyDepartmentId] = useState("");
 
   useEffect(() => {
     const handleLoad = async () => {
@@ -24,12 +25,15 @@ export default function ChannelListPage() {
     };
 
     handleLoad();
+    fetchMyProfileApi()
+      .then((me) => setMyDepartmentId(me?.departmentId ?? ""))
+      .catch(() => setMyDepartmentId(""));
   }, []);
 
   // 내 부서 채널을 맨 위로
   const sortedChannelList = [...channelList].sort(
     (a, b) =>
-      Number(b.name === profile.department) - Number(a.name === profile.department)
+      Number(b.id === myDepartmentId) - Number(a.id === myDepartmentId)
   );
 
   return (
@@ -59,7 +63,7 @@ export default function ChannelListPage() {
             (post) => post.channelId === channel.id
           );
           const latestNotice = channelPostList.find((post) => post.type === "notice");
-          const isMyChannel = channel.name === profile.department;
+          const isMyChannel = channel.id === myDepartmentId;
 
           return (
             <li key={channel.id}>
