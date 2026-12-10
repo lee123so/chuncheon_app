@@ -79,7 +79,7 @@ export default function AlbumListPage() {
         {albumList.map((album) => (
           <li key={album.id}>
             <Link className="block" href={`/board/albums/${album.id}`}>
-              <div className="aspect-square w-full overflow-hidden rounded-2xl bg-gray-100 dark:bg-slate-800">
+              <div className="aspect-square w-full overflow-hidden rounded-2xl bg-gray-100 dark:bg-content2">
                 {album.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

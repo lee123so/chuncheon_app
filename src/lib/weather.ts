@@ -12,21 +12,38 @@ export type Weather = {
   updatedAt: string;
 };
 
-/** WMO 날씨 코드 → 한글 설명과 이모지 */
-export const describeWeather = (code: number, isDay = true) => {
-  if (code === 0) return { label: "맑음", emoji: isDay ? "☀️" : "🌙" };
-  if (code === 1) return { label: "대체로 맑음", emoji: isDay ? "🌤️" : "🌙" };
-  if (code === 2) return { label: "구름 조금", emoji: "⛅" };
-  if (code === 3) return { label: "흐림", emoji: "☁️" };
-  if (code === 45 || code === 48) return { label: "안개", emoji: "🌫️" };
-  if (code >= 51 && code <= 57) return { label: "이슬비", emoji: "🌦️" };
-  if (code >= 61 && code <= 67) return { label: "비", emoji: "🌧️" };
-  if (code >= 71 && code <= 77) return { label: "눈", emoji: "❄️" };
-  if (code >= 80 && code <= 82) return { label: "소나기", emoji: "🌦️" };
-  if (code === 85 || code === 86) return { label: "소낙눈", emoji: "🌨️" };
-  if (code >= 95) return { label: "뇌우", emoji: "⛈️" };
+/** 날씨 아이콘 종류 (WeatherIcon 에서 그림으로 바꾼다) */
+export type WeatherKind =
+  | "clear"
+  | "partly"
+  | "cloudy"
+  | "fog"
+  | "drizzle"
+  | "rain"
+  | "snow"
+  | "thunder"
+  | "unknown";
 
-  return { label: "알 수 없음", emoji: "🌡️" };
+/** WMO 날씨 코드 → 한글 설명과 아이콘 종류 */
+export const describeWeather = (
+  code: number,
+  isDay = true,
+): { label: string; kind: WeatherKind; isDay: boolean } => {
+  const pick = (label: string, kind: WeatherKind) => ({ label, kind, isDay });
+
+  if (code === 0) return pick("맑음", "clear");
+  if (code === 1) return pick("대체로 맑음", "partly");
+  if (code === 2) return pick("구름 조금", "partly");
+  if (code === 3) return pick("흐림", "cloudy");
+  if (code === 45 || code === 48) return pick("안개", "fog");
+  if (code >= 51 && code <= 57) return pick("이슬비", "drizzle");
+  if (code >= 61 && code <= 67) return pick("비", "rain");
+  if (code >= 71 && code <= 77) return pick("눈", "snow");
+  if (code >= 80 && code <= 82) return pick("소나기", "rain");
+  if (code === 85 || code === 86) return pick("소낙눈", "snow");
+  if (code >= 95) return pick("뇌우", "thunder");
+
+  return pick("알 수 없음", "unknown");
 };
 
 /** 풍속(m/s) → 기상청 표현에 가까운 한글 설명 */

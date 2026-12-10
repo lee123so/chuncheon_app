@@ -1,35 +1,38 @@
 "use client";
 
-import { Card, CardBody } from "@heroui/react";
+import { ReactNode } from "react";
 
-import { RightArrowIcon } from "@/config/icons";
-
+/** 홈의 바로가기 카드 (출석 체크 · 오늘의 만나) */
 export default function SubCard({
   title,
   contnet,
   icon,
+  tone = "blue",
 }: {
   title: string;
-  contnet: any;
-  icon: any;
+  contnet: ReactNode;
+  icon: ReactNode;
+  tone?: "blue" | "amber";
 }) {
   return (
-    <Card className="w-full">
-      <CardBody className="flex flex-row items-center justify-between ">
-        <div className="flex p-1 flex-col gap-1">
-          <p className="font-semibold text-color_text_sub dark:text-color_light text-lg">
-            {title}
-          </p>
-          <span className="text-color_text_highlight whitespace-pre-line text-xs font-light">
-            {contnet}
-          </span>
-          <div className="pt-2 text-gray-300">
-            {" "}
-            <RightArrowIcon />
-          </div>
-        </div>
-        <div className="py-1 flex flex-col h-full justify-end">{icon}</div>
-      </CardBody>
-    </Card>
+    <div className="app-card app-pressable flex h-full min-h-[148px] flex-col justify-between p-4 active:!scale-[0.97] active:!opacity-90">
+      <div
+        className={
+          tone === "blue"
+            ? "flex size-11 items-center justify-center rounded-2xl bg-[#E8F1FF] text-[#2B6CD4] dark:bg-[#2B6CD4]/20 dark:text-[#7DB0FF]"
+            : "flex size-11 items-center justify-center rounded-2xl bg-[#FFF4DC] text-[#E8A317] dark:bg-[#E8A317]/20 dark:text-[#FFC94D]"
+        }
+      >
+        {icon}
+      </div>
+      <div className="mt-3">
+        <p className="text-[17px] font-bold tracking-[-0.01em] text-foreground">
+          {title}
+        </p>
+        <p className="mt-1 whitespace-pre-line text-[13px] leading-snug text-default-500">
+          {contnet}
+        </p>
+      </div>
+    </div>
   );
 }

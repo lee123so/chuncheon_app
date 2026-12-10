@@ -28,7 +28,7 @@ export default function NoticeListItem({
       className="flex items-center gap-3 py-3 transition-opacity hover:opacity-70"
       href={`/notice/${notice.id}`}
     >
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 dark:bg-slate-800">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 dark:bg-content2">
         <MegaphoneIcon
           className={
             notice.isPinned

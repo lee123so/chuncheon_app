@@ -126,7 +126,7 @@ export default function AdminChannelsPage() {
               "rounded-full px-4 py-1.5 text-sm",
               item.id === channelId
                 ? item.colorClass + " font-semibold"
-                : "bg-gray-100 text-gray-500 dark:bg-slate-800 dark:text-gray-400",
+                : "bg-gray-100 text-gray-500 dark:bg-content2 dark:text-gray-400",
             )}
             type="button"
             onClick={() => setChannelId(item.id)}
@@ -182,7 +182,7 @@ export default function AdminChannelsPage() {
         </div>
 
         <div className="pt-6 lg:pt-0">
-          <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+          <p className="pb-2 app-group-label">
             {channel.name} 글 {postList.length ? `${postList.length}개` : ""}
           </p>
           <AdminListState

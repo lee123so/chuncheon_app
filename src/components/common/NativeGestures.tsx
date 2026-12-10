@@ -210,7 +210,7 @@ export default function NativeGestures() {
           transition: dragging ? "none" : "all 200ms ease",
         }}
       >
-        <div className="flex size-9 items-center justify-center rounded-full bg-white shadow-md dark:bg-slate-800">
+        <div className="flex size-9 items-center justify-center rounded-full bg-white shadow-md dark:bg-content2">
           <ArrowPathIcon
             className={`size-5 ${pullReady || refreshing ? "text-blue-500" : "text-gray-400"} ${refreshing ? "animate-spin" : ""}`}
             style={
@@ -230,7 +230,7 @@ export default function NativeGestures() {
           }}
         >
           <div
-            className={`flex size-10 items-center justify-center rounded-full shadow-md transition-colors ${backReady ? "bg-blue-500 text-white" : "bg-white text-gray-500 dark:bg-slate-800"}`}
+            className={`flex size-10 items-center justify-center rounded-full shadow-md transition-colors ${backReady ? "bg-blue-500 text-white" : "bg-white text-gray-500 dark:bg-content2"}`}
           >
             <ChevronLeftIcon className="size-5" />
           </div>

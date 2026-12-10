@@ -228,7 +228,7 @@ export default function AdminAttendancePage() {
           <Notice tone="error">{actionError}</Notice>
         </div>
 
-        <p className="pb-2 pt-5 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        <p className="pb-2 pt-5 app-group-label">
           모임 목록
         </p>
         <AdminListState

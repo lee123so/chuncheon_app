@@ -196,7 +196,7 @@ export default function AdminAttendanceQrPage() {
 
         <div
           ref={stageRef}
-          className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center dark:bg-slate-900 [&:fullscreen]:justify-center"
+          className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center dark:bg-content1 [&:fullscreen]:justify-center"
         >
           <p className="text-sm text-gray-500">
             {formatDate(session.session_date)}
@@ -275,7 +275,7 @@ export default function AdminAttendanceQrPage() {
           {session.is_open && qrImage ? errorMessage : ""}
         </Notice>
 
-        <p className="pt-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        <p className="pt-2 app-group-label">
           방금 출석한 사람
         </p>
         <Card className="w-full">

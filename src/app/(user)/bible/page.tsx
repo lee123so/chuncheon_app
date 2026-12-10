@@ -152,7 +152,7 @@ export default function BiblePage() {
                 </p>
               </CardHeader>
               <CardBody className="flex flex-col gap-3">
-                <blockquote className="rounded-2xl bg-gray-100 p-3 text-sm leading-relaxed text-gray-700 dark:bg-slate-800 dark:text-gray-200">
+                <blockquote className="rounded-2xl bg-gray-100 p-3 text-sm leading-relaxed text-gray-700 dark:bg-content2 dark:text-gray-200">
                   {todayMeditation.verse}
                 </blockquote>
                 <p className="text-sm text-color_text_sub dark:text-gray-300">
@@ -217,7 +217,7 @@ export default function BiblePage() {
         <div>
           <Section>
             <div className="flex items-center justify-between py-2">
-              <p className="text-sm font-semibold text-color_text_sub dark:text-color_light">
+              <p className="app-group-label">
                 만나 랭킹
               </p>
               {myStats && (
@@ -263,7 +263,7 @@ export default function BiblePage() {
           </Section>
 
           <Section>
-            <p className="py-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+            <p className="py-2 app-group-label">
               지난 만나
             </p>
             <Card className="w-full">
@@ -276,7 +276,7 @@ export default function BiblePage() {
                   <ul className="flex flex-col">
                     {pastList.map((m) => (
                       <li key={m.id} className="flex items-center gap-2 py-2">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 dark:bg-slate-800">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gray-100 dark:bg-content2">
                           <BookOpenIcon className="size-6 text-[#005197] dark:text-gray-400" />
                         </div>
                         <div className="min-w-0">

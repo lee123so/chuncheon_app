@@ -60,10 +60,10 @@ export default function PrayerWritePage() {
   return (
     <form className="flex flex-col gap-4 pb-4" onSubmit={handleSubmit}>
       <header className="flex items-center gap-1 py-2">
-        <Link aria-label="목록으로" className="p-1 -ml-1" href="/prayer">
+        <Link aria-label="목록으로" className="app-back-btn" href="/prayer">
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-nav-title">
           기도부탁 올리기
         </h1>
       </header>

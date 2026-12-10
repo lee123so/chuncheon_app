@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Card, CardBody, CardFooter, Image } from "@heroui/react";
 
 export type ImageCardData = {
   title: string;
@@ -10,27 +9,34 @@ export type ImageCardData = {
 };
 
 export default function ImageCard({ data }: { data: ImageCardData }) {
-  return (
-    <Card
-      isPressable={Boolean(data.href)}
-      {...(data.href ? { as: Link, href: data.href } : {})}
-      className="w-full"
-      shadow="sm"
-    >
-      <CardBody className="overflow-visible p-0">
-        <Image
+  const content = (
+    <>
+      <div className="aspect-[4/3] w-full overflow-hidden bg-content2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           alt={data.title}
-          className="w-full object-cover h-[140px]"
-          radius="lg"
-          shadow="sm"
+          className="size-full object-cover"
+          loading="lazy"
           src={data.img}
-          width="100%"
         />
-      </CardBody>
-      <CardFooter className="text-small py-4 flex justify-between">
-        <b className="flex-1 line-clamp-1">{data.title}</b>
-        <p className=" text-default-500">{data.createAt}</p>
-      </CardFooter>
-    </Card>
+      </div>
+      <div className="px-3 py-2.5">
+        <p className="line-clamp-1 text-[14px] font-semibold text-foreground">
+          {data.title}
+        </p>
+        <p className="text-[12px] text-default-500">{data.createAt}</p>
+      </div>
+    </>
+  );
+
+  return data.href ? (
+    <Link
+      className="app-card app-pressable block overflow-hidden active:!scale-[0.97]"
+      href={data.href}
+    >
+      {content}
+    </Link>
+  ) : (
+    <div className="app-card overflow-hidden">{content}</div>
   );
 }

@@ -48,10 +48,10 @@ export default function ChannelListPage() {
   return (
     <div className="pb-4">
       <header className="flex items-center gap-1 py-2">
-        <Link aria-label="홈으로" className="p-1 -ml-1" href="/home">
+        <Link aria-label="홈으로" className="app-back-btn" href="/home">
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-nav-title">
           부서 채널
         </h1>
       </header>

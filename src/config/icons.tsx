@@ -150,22 +150,23 @@ export const UserIcon: React.FC<IconSvgProps> = ({
     </svg>
   );
 };
+/** 오른쪽으로 가는 작은 꺾쇠 (더 보기 · 들어가기) */
 export const RightArrowIcon = (
   props: React.JSX.IntrinsicAttributes & React.SVGProps<SVGSVGElement>
 ) => {
   return (
     <svg
-      width="37"
-      height="10"
-      viewBox="0 0 37 10"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       {...props}
     >
       <path
-        d="M28.7083 1L36 8.5H1"
+        d="M6 3.5L10.5 8L6 12.5"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

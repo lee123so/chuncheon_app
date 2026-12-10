@@ -272,12 +272,12 @@ export default function AdminSchedulePage() {
           {visibleList.map((row) => (
             <Card key={row.id} className="w-full">
               <CardBody className="flex flex-row items-center gap-3">
-                <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-gray-100 py-1.5 dark:bg-slate-800">
+                <div className="flex w-16 shrink-0 flex-col items-center rounded-xl bg-gray-100 py-1.5 dark:bg-content2">
                   <span className="text-xs text-gray-500">
                     {Number(row.event_date.slice(5, 7))}월 (
                     {getWeekday(row.event_date)})
                   </span>
-                  <span className="text-lg font-bold text-[#005197] dark:text-blue-300">
+                  <span className="app-nav-title">
                     {Number(row.event_date.slice(8, 10))}
                   </span>
                 </div>

@@ -23,7 +23,7 @@ export default function AdminLayout({
     <AdminGate>
       <nav
         aria-label="관리자 메뉴"
-        className="-mx-4 mb-4 overflow-x-auto border-b border-gray-100 px-4 dark:border-slate-800 md:-mx-8 md:px-8 lg:mx-0 lg:px-0"
+        className="-mx-4 mb-4 overflow-x-auto border-b border-gray-100 px-4 dark:border-white/10 md:-mx-8 md:px-8 lg:mx-0 lg:px-0"
       >
         <ul className="flex min-w-max gap-1 pb-2">
           {ADMIN_MENU_LIST.map((menu) => (
@@ -32,8 +32,8 @@ export default function AdminLayout({
                 className={clsx(
                   "block rounded-full px-3 py-1.5 text-sm transition-colors",
                   isActive(pathname, menu.href)
-                    ? "bg-[#005197] font-semibold text-white"
-                    : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-800",
+                    ? "bg-primary font-semibold text-white"
+                    : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5",
                 )}
                 href={menu.href}
               >

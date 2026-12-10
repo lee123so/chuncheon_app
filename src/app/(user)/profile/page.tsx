@@ -133,7 +133,7 @@ export default function ProfilePage() {
         </div>
         <div>
           <Section>
-            <p className="py-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+            <p className="py-2 app-group-label">
               설정
             </p>
             <Card className="w-full">
@@ -155,12 +155,12 @@ export default function ProfilePage() {
           </Section>
 
           <Section>
-            <p className="py-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+            <p className="py-2 app-group-label">
               계정
             </p>
             <Card className="w-full">
               <CardBody className="py-1">
-                <ul className="flex flex-col divide-y divide-gray-100 dark:divide-slate-800">
+                <ul className="flex flex-col divide-y divide-gray-100 dark:divide-white/10">
                   {menus.map((m) => (
                     <li key={m.href}>
                       <Link

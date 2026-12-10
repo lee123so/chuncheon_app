@@ -29,7 +29,7 @@ function ThemeColorSync() {
 
   React.useEffect(() => {
     if (!resolvedTheme) return;
-    const color = resolvedTheme === "dark" ? "#000000" : "#ffffff";
+    const color = resolvedTheme === "dark" ? "#000000" : "#F2F4F6";
 
     document
       .querySelectorAll('meta[name="theme-color"]')

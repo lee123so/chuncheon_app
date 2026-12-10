@@ -111,7 +111,7 @@ export default function AlbumDetailPage() {
         {photoList.map((photo) => (
           <li key={photo.id}>
             <Link
-              className="block aspect-square overflow-hidden rounded-md bg-gray-100 dark:bg-slate-800"
+              className="block aspect-square overflow-hidden rounded-md bg-gray-100 dark:bg-content2"
               href={`/board/${photo.id}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

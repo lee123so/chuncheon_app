@@ -1,41 +1,95 @@
 "use client";
 
-import BottomNav from "@/components/common/NavBar";
+import Link from "next/link";
+import { ReactNode, useEffect, useState } from "react";
+import {
+  BellIcon,
+  BookOpenIcon,
+  CalendarDaysIcon,
+  ChatBubbleLeftRightIcon,
+  CheckBadgeIcon,
+  HandRaisedIcon,
+  PencilSquareIcon,
+  PhotoIcon,
+  SparklesIcon,
+  TruckIcon,
+} from "@heroicons/react/24/solid";
+
 import RankSlider from "@/components/RankingSlider";
 import WeatherCard from "@/components/WeatherCard";
-import {
-  ArrowRightIcon,
-  CheckSubIcon1,
-  CheckSubIcon2,
-  Logo,
-  RightArrowIcon,
-  SunIcon,
-} from "@/config/icons";
-import {
-  Badge,
-  Avatar,
-  Image,
-  Card,
-  CardHeader,
-  CardBody,
-  Button,
-} from "@heroui/react";
+import { Logo } from "@/config/icons";
 import SubCard from "@/components/SubCard";
 import CustomSlider from "@/components/CustomSlider";
-import { ReactNode } from "react";
-import Link from "next/link";
+import ImageCard from "@/components/ImageCard";
+import Section from "@/components/ui/Section";
+import SectionHeader from "@/components/ui/SectionHeader";
+import { useChannelList } from "@/apis/departmentApi";
+import NoticeListItem from "@/components/notice/NoticeListItem";
+import { Notice, fetchNoticeListApi } from "@/apis/noticeApi";
+import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
 import { fetchAlbumListApi, getRelativeTime } from "@/apis/boardApi";
 import { fetchMyProfileApi, getSession } from "@/apis/memberApi";
 import { fetchMyAttendanceApi, getTodayKey } from "@/apis/attendanceApi";
 import { fetchNextScheduleApi } from "@/apis/scheduleApi";
 import { MannaRank, fetchMannaRankingApi } from "@/apis/mannaApi";
-import ImageCard from "@/components/ImageCard";
-import Section from "@/components/ui/Section";
-import { useChannelList } from "@/apis/departmentApi";
-import NoticeListItem from "@/components/notice/NoticeListItem";
-import { Notice, fetchNoticeListApi } from "@/apis/noticeApi";
-import { useEffect, useState } from "react";
-import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
+
+/** 홈 바로가기 메뉴 (아이콘 · 색) */
+const quickMenu: {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  tone: string;
+}[] = [
+  {
+    href: "/prayer",
+    label: "기도부탁",
+    icon: <HandRaisedIcon />,
+    tone: "bg-[#E8F1FF] text-[#2B6CD4] dark:bg-[#2B6CD4]/20 dark:text-[#7DB0FF]",
+  },
+  {
+    href: "/bible/read",
+    label: "성경 읽기",
+    icon: <BookOpenIcon />,
+    tone: "bg-[#FFF4DC] text-[#E8A317] dark:bg-[#E8A317]/20 dark:text-[#FFC94D]",
+  },
+  {
+    href: "/notes",
+    label: "필기 노트",
+    icon: <PencilSquareIcon />,
+    tone: "bg-[#F1ECFF] text-[#7C5CE0] dark:bg-[#7C5CE0]/25 dark:text-[#B9A5FF]",
+  },
+  {
+    href: "/channel",
+    label: "부서 채널",
+    icon: <ChatBubbleLeftRightIcon />,
+    tone: "bg-[#E5F8EE] text-[#1FA463] dark:bg-[#1FA463]/20 dark:text-[#5FD99A]",
+  },
+  {
+    href: "/notice",
+    label: "공지사항",
+    icon: <BellIcon />,
+    tone: "bg-[#FFECEC] text-[#F04452] dark:bg-[#F04452]/20 dark:text-[#FF8A93]",
+  },
+  {
+    href: "/board",
+    label: "사진첩",
+    icon: <PhotoIcon />,
+    tone: "bg-[#E6F7FB] text-[#1A9FC0] dark:bg-[#1A9FC0]/20 dark:text-[#5FD0EC]",
+  },
+  {
+    href: "/schedule",
+    label: "일정",
+    icon: <CalendarDaysIcon />,
+    tone: "bg-[#FFF0E6] text-[#F27A1A] dark:bg-[#F27A1A]/20 dark:text-[#FFAA66]",
+  },
+  {
+    href: "/carpool",
+    label: "차량",
+    icon: <TruckIcon />,
+    tone: "bg-[#EEF1F5] text-[#4E5968] dark:bg-white/10 dark:text-[#C3CAD3]",
+  },
+];
+
 /** 홈의 출석 카드 문구: 오늘 열린 모임 → 다음 일정 순으로 알려 준다. */
 const loadAttendanceText = async () => {
   try {
@@ -65,7 +119,8 @@ export default function MobileView() {
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
   const [mannaRanking, setMannaRanking] = useState<MannaRank[]>([]);
   const [greetingName, setGreetingName] = useState("");
-  const [attendanceText, setAttendanceText] = useState("오늘 출석할\n모임을 확인해요.");
+  const [attendanceText, setAttendanceText] =
+    useState("오늘 출석할\n모임을 확인해요.");
   const [albumCardList, setAlbumCardList] = useState<
     { title: string; img: string; createAt: string; href: string }[]
   >([]);
@@ -100,200 +155,184 @@ export default function MobileView() {
   }, []);
 
   return (
-    <div className="">
-      {/* Header */}
-      <header className=" text-[#005197] justify-between items-center gap-1 font-light text-lg  flex lg:hidden">
-        <div className="flex gap-1 items-end">
-          <Logo width={28} height={28} />
-          <h1 className="text-lg font-bold">춘천교회 청년회</h1>
+    <div>
+      {/* 맨 위: 로고 · 알림 (휴대폰 · 태블릿) */}
+      <header className="flex items-center justify-between lg:hidden">
+        <div className="flex items-center gap-2">
+          <Logo height={26} width={26} />
+          <span className="text-[17px] font-bold tracking-tight text-foreground">
+            춘천교회 청년회
+          </span>
         </div>
+        <Link
+          aria-label="공지사항"
+          className="app-pressable -mr-1.5 flex size-10 items-center justify-center rounded-full text-[#8B95A1] dark:text-[#8E8E93]"
+          href="/notice"
+        >
+          <BellIcon className="size-6" />
+        </Link>
       </header>
+
+      {/* 인사 */}
+      <div className="pb-1 pt-5 lg:pt-0">
+        <p className="text-[24px] font-bold leading-snug tracking-[-0.02em] text-foreground">
+          {greetingName ? `${greetingName}님,` : "안녕하세요,"}
+          <br />
+          오늘도 반가워요
+        </p>
+      </div>
+
       <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
         <div>
-          {/* Search Section */}
           <Section>
             <WeatherCard />
           </Section>
-          {/* Category Section */}
+
+          {/* 출석 · 만나 바로가기 */}
           <Section>
-            <h3 className="pb-2">
-              {greetingName && (
-                <span className="font-bold  text-lg">{greetingName} </span>
-              )}
-              님 안녕하세요.
-            </h3>
-            <div className="flex gap-3">
-              <Link className="w-full" href="/attendance">
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/attendance">
                 <SubCard
-                  title="출석 체크"
                   contnet={attendanceText}
-                  icon={<CheckSubIcon1 />}
+                  icon={<CheckBadgeIcon className="size-6" />}
+                  title="출석 체크"
                 />
               </Link>
-              <Link className="w-full" href="/bible">
+              <Link href="/bible">
                 <SubCard
-                  title="오늘의 만나"
                   contnet={`오늘 하루를\n만나로 시작해요.`}
-                  icon={<CheckSubIcon2 />}
+                  icon={<SparklesIcon className="size-6" />}
+                  title="오늘의 만나"
+                  tone="amber"
                 />
               </Link>
+            </div>
+          </Section>
+
+          {/* 바로가기 메뉴 */}
+          <Section>
+            <nav className="app-card grid grid-cols-4 gap-y-4 px-2 py-5">
+              {quickMenu.map((item) => (
+                <Link
+                  key={item.href}
+                  className="app-pressable flex flex-col items-center gap-2"
+                  href={item.href}
+                >
+                  <span
+                    className={`flex size-12 items-center justify-center rounded-2xl [&>svg]:size-6 ${item.tone}`}
+                  >
+                    {item.icon}
+                  </span>
+                  <span className="text-[12px] font-medium text-foreground/80">
+                    {item.label}
+                  </span>
+                </Link>
+              ))}
+            </nav>
+          </Section>
+
+          {/* 만나 랭킹 */}
+          <Section>
+            <div className="app-card p-5">
+              <SectionHeader
+                href="/bible"
+                linkLabel="랭킹 보기"
+                title="만나 랭킹"
+              />
+              {mannaRanking.length > 0 ? (
+                <CustomSlider
+                  autoplay={true}
+                  customClass="h-11"
+                  data={mannaRanking}
+                  direction="vertical"
+                  renderSlide={RankSlider}
+                />
+              ) : (
+                <p className="flex h-11 items-center text-sm text-default-500">
+                  오늘의 만나를 남기고 첫 번째 랭커가 되어 보세요.
+                </p>
+              )}
             </div>
           </Section>
 
           <Section>
             <SalvationBirthdayCard />
           </Section>
-
-          <Section>
-            <p className="text-sm font-semibold py-2 text-color_text_sub">
-              만나 랭킹
-            </p>
-            <div className="flex gap-6 items-center">
-              {mannaRanking.length > 0 ? (
-                <CustomSlider
-                  data={mannaRanking}
-                  customClass="h-10"
-                  autoplay={true}
-                  direction="vertical"
-                  renderSlide={RankSlider}
-                />
-              ) : (
-                <p className="h-10 flex-1 flex items-center text-sm text-default-500">
-                  오늘의 만나를 남기고 첫 번째 랭커가 되어 보세요.
-                </p>
-              )}
-              <Button
-                isIconOnly
-                aria-label="만나 랭킹 보기"
-                as={Link}
-                href="/bible"
-                radius="full"
-                size="sm"
-                color="primary"
-              >
-                <ArrowRightIcon width={15} strokeWidth={"2"} />
-              </Button>
-            </div>
-          </Section>
-          <Section>
-            <Link
-              className="flex items-center justify-between rounded-2xl bg-blue-50 px-4 py-3 dark:bg-slate-800"
-              href="/prayer"
-            >
-              <div>
-                <p className="text-sm font-semibold text-[#005197] dark:text-blue-300">
-                  기도부탁
-                </p>
-                <p className="text-xs text-default-500">
-                  서로의 기도제목을 나누고 함께 기도해요.
-                </p>
-              </div>
-              <span className="text-gray-400">
-                <RightArrowIcon />
-              </span>
-            </Link>
-            <Link
-              className="mt-2 flex items-center justify-between rounded-2xl bg-violet-50 px-4 py-3 dark:bg-slate-800"
-              href="/notes"
-            >
-              <div>
-                <p className="text-sm font-semibold text-violet-700 dark:text-violet-300">
-                  필기 노트
-                </p>
-                <p className="text-xs text-default-500">
-                  펜슬로 나만의 노트를 쓰고 원하는 사람과 나눠요.
-                </p>
-              </div>
-              <span className="text-gray-400">
-                <RightArrowIcon />
-              </span>
-            </Link>
-          </Section>
-          <Section>
-            <div className="flex items-center justify-between pb-2">
-              <p className="text-sm font-semibold text-color_text_sub">
-                부서 채널
-              </p>
-              <Link
-                className="flex items-center gap-0.5 text-xs text-gray-400"
-                href="/channel"
-              >
-                전체 보기 <RightArrowIcon />
-              </Link>
-            </div>
-            <div className="flex gap-2">
-              {channelList.map((channel) => (
-                <Link
-                  key={channel.id}
-                  className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-3 text-sm font-semibold ${channel.colorClass}`}
-                  href={`/channel/${channel.id}`}
-                >
-                  <span className="text-xl">{channel.emoji}</span>
-                  {channel.name}
-                </Link>
-              ))}
-            </div>
-          </Section>
         </div>
+
         <div>
+          {/* 부서 채널 */}
           <Section>
-            <Card className="w-full px-2">
-              <CardHeader className="pb-0">
-                <Link
-                  className="w-full flex justify-between items-center"
-                  href="/notice"
-                >
-                  <p className="text-sm font-semibold pt-2 text-color_text_sub dark:text-color_light">
-                    공지사항
-                  </p>
-                  <div className=" text-gray-300">
-                    <RightArrowIcon />
-                  </div>
-                </Link>
-              </CardHeader>
-              <CardBody className="py-1">
-                <ul className="flex flex-col divide-y divide-gray-100 dark:divide-slate-800">
+            <div className="app-card p-5">
+              <SectionHeader href="/channel" title="부서 채널" />
+              <div className="grid grid-cols-3 gap-2">
+                {channelList.map((channel) => (
+                  <Link
+                    key={channel.id}
+                    className={`app-pressable flex flex-col items-center gap-1.5 rounded-2xl py-3.5 text-[13px] font-semibold ${channel.colorClass}`}
+                    href={`/channel/${channel.id}`}
+                  >
+                    <span className="text-[22px] leading-none">
+                      {channel.emoji}
+                    </span>
+                    {channel.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </Section>
+
+          {/* 공지사항 */}
+          <Section>
+            <div className="app-card px-5 pb-2 pt-5">
+              <SectionHeader
+                className="!pb-1"
+                href="/notice"
+                title="공지사항"
+              />
+              {noticeList.length === 0 ? (
+                <p className="py-6 text-center text-sm text-default-500">
+                  새 공지가 없어요.
+                </p>
+              ) : (
+                <ul className="flex flex-col divide-y divide-divider">
                   {noticeList.slice(0, 3).map((notice) => (
                     <li key={notice.id}>
                       <NoticeListItem compact notice={notice} />
                     </li>
                   ))}
                 </ul>
-              </CardBody>
-            </Card>
-          </Section>
-          <Section>
-            <div className="flex items-center justify-between py-4">
-              <p className="text-sm font-semibold text-color_text_sub">
-                부서 후기
-              </p>
-              <Link
-                className="flex items-center gap-0.5 text-xs text-gray-400"
-                href="/board"
-              >
-                사진첩 <RightArrowIcon />
-              </Link>
+              )}
             </div>
-            <div>
-              {albumCardList.length === 0 ? (
-                <p className="rounded-2xl bg-gray-100 px-4 py-6 text-center text-sm text-default-500 dark:bg-slate-800">
-                  아직 올라온 사진이 없어요. 첫 앨범을 만들어 보세요.
-                </p>
-              ) : (
+          </Section>
+
+          {/* 부서 후기 (사진첩) */}
+          <Section>
+            <SectionHeader
+              className="px-1"
+              href="/board"
+              linkLabel="사진첩"
+              title="부서 후기"
+            />
+            {albumCardList.length === 0 ? (
+              <p className="app-empty">
+                아직 올라온 사진이 없어요.
+                <br />첫 앨범을 만들어 보세요.
+              </p>
+            ) : (
               <CustomSlider
-                spaceBetween={10}
-                slidesPerView={2}
+                autoplay={true}
                 breakpoints={{
                   768: { slidesPerView: 3 },
                   1024: { slidesPerView: 2 },
                 }}
-                customClass="h-full"
+                customClass="h-full !pb-1"
                 data={albumCardList}
-                autoplay={true}
                 renderSlide={ImageCard}
+                slidesPerView={2}
+                spaceBetween={12}
               />
-              )}
-            </div>
+            )}
           </Section>
         </div>
       </div>

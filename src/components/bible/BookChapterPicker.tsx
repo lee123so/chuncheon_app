@@ -53,7 +53,7 @@ export default function BookChapterPicker({
             <>
               <button
                 aria-label="책 다시 고르기"
-                className="-ml-1 rounded-full p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800"
+                className="-ml-1 rounded-full p-1 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"
                 type="button"
                 onClick={() => setPickedBook(null)}
               >
@@ -88,8 +88,8 @@ export default function BookChapterPicker({
                       className={clsx(
                         "rounded-xl px-1 py-2.5 text-sm transition-colors",
                         book.id === bookId
-                          ? "bg-[#005197] font-bold text-white"
-                          : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700",
+                          ? "bg-primary font-bold text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-content2 dark:text-gray-200 dark:hover:bg-content3",
                       )}
                       type="button"
                       onClick={() =>
@@ -113,8 +113,8 @@ export default function BookChapterPicker({
                     className={clsx(
                       "rounded-xl py-2.5 text-sm transition-colors",
                       pickedBook.id === bookId && c === chapter
-                        ? "bg-[#005197] font-bold text-white"
-                        : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-200 dark:hover:bg-slate-700",
+                        ? "bg-primary font-bold text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-content2 dark:text-gray-200 dark:hover:bg-content3",
                     )}
                     type="button"
                     onClick={() => onSelect(pickedBook.id, c)}

@@ -79,33 +79,37 @@ export default function BottomNav() {
         style={{ height: `calc(env(safe-area-inset-bottom) + 4.2rem)` }}
       >
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 select-none border-t bg-white/90 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-black/90"
+          className="fixed inset-x-0 bottom-0 z-40 select-none border-t border-black/[0.06] bg-white/85 backdrop-blur-xl backdrop-saturate-150 dark:border-white/10 dark:bg-[#1C1C1E]/85"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
-          <ul className="mx-auto flex h-16 w-full max-w-md items-center justify-between px-2 md:max-w-xl">
+          <ul className="mx-auto flex h-[60px] w-full max-w-md items-center justify-between px-2 md:max-w-xl">
             {navItems.map((item) => {
               const active = isActive(pathname, item.href);
 
               return (
                 <li key={item.href} className="flex-1 text-center">
                   <Link
-                    className="app-pressable flex flex-col items-center gap-1 py-1"
+                    className="app-pressable flex flex-col items-center gap-[3px] py-1"
                     draggable={false}
                     href={item.href}
                     onClick={(e) => onTabClick(e, item.href)}
                   >
                     <span
                       className={clsx(
-                        "text-lg",
-                        active ? "text-blue-500" : "text-gray-400",
+                        "text-lg transition-colors",
+                        active
+                          ? "text-primary dark:text-white"
+                          : "text-[#B0B8C1] dark:text-[#636366]",
                       )}
                     >
                       {item.icon}
                     </span>
                     <span
                       className={clsx(
-                        "text-xs",
-                        active ? "font-bold text-blue-500" : "text-gray-400",
+                        "text-[11px] font-medium tracking-tight",
+                        active
+                          ? "text-primary dark:text-white"
+                          : "text-[#8B95A1] dark:text-[#8E8E93]",
                       )}
                     >
                       {item.label}
@@ -119,13 +123,13 @@ export default function BottomNav() {
       </div>
 
       {/* 데스크톱: 왼쪽 사이드바 */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r bg-white px-4 py-8 dark:border-slate-800 dark:bg-black lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-black/[0.06] bg-content1 px-4 py-8 dark:border-white/10 lg:flex">
         <Link
-          className="flex items-end gap-1 px-3 pb-8 text-[#005197]"
+          className="flex items-center gap-2 px-3 pb-8 text-foreground"
           href="/home"
         >
           <Logo height={28} width={28} />
-          <span className="text-lg font-bold">춘천교회 청년회</span>
+          <span className="text-[17px] font-bold tracking-tight">춘천교회 청년회</span>
         </Link>
         <ul className="flex flex-col gap-1">
           {[...navItems, ...extraItems].map((item, i, all) => {
@@ -143,15 +147,15 @@ export default function BottomNav() {
                 key={item.href}
                 className={clsx(
                   i === navItems.length &&
-                    "mt-3 border-t border-gray-100 pt-3 dark:border-slate-800",
+                    "mt-3 border-t border-divider pt-3",
                 )}
               >
                 <Link
                   className={clsx(
                     "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
                     active
-                      ? "bg-blue-50 font-bold text-blue-600 dark:bg-slate-800 dark:text-blue-300"
-                      : "text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-slate-900",
+                      ? "bg-primary/10 font-bold text-primary dark:bg-white/10 dark:text-white"
+                      : "text-default-500 hover:bg-content2 dark:hover:bg-white/5",
                   )}
                   href={item.href}
                 >

@@ -172,3 +172,80 @@ select,
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------
+ * 공통 디자인 (제목 · 뒤로 버튼 · 카드 · 묶음 제목)
+ * 화면마다 같은 모양을 쓰도록 여기 모아 둔다.
+ * ------------------------------------------------------------------ */
+@layer components {
+  /* 탭 화면의 큰 제목 (홈 · 일정 · 출석 …) */
+  .app-large-title {
+    @apply text-[26px] font-bold leading-tight tracking-[-0.02em] text-foreground;
+  }
+  /* 뒤로 가기가 있는 화면의 제목 */
+  .app-nav-title {
+    @apply truncate text-[19px] font-bold tracking-[-0.01em] text-foreground;
+  }
+  /* 제목 아래 한 줄 설명 */
+  .app-subtitle {
+    @apply text-[13px] text-default-500;
+  }
+  /* 뒤로 가기 버튼: 손가락으로 누르기 좋은 둥근 버튼 */
+  .app-back-btn {
+    @apply -ml-2 flex size-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors active:bg-black/5 dark:active:bg-white/10;
+  }
+  .app-back-btn svg {
+    @apply size-[22px] stroke-2;
+  }
+  /* 카드 안 · 카드 사이 묶음 제목 */
+  .app-section-title {
+    @apply text-[17px] font-bold tracking-[-0.01em] text-foreground;
+  }
+  /* 흰 카드(다크 모드는 짙은 회색) */
+  .app-card {
+    @apply rounded-[20px] bg-content1 shadow-medium;
+  }
+  /* 회색 배경 위 빈 상태 안내 */
+  .app-empty {
+    @apply rounded-[20px] bg-content1 px-4 py-8 text-center text-sm text-default-500;
+  }
+}
+
+@layer components {
+  /* 카드 묶음 위의 작은 제목 (설정 · 출석 기록 …) */
+  .app-group-label {
+    @apply text-[15px] font-bold tracking-[-0.01em] text-foreground;
+  }
+}
+
+/* ------------------------------------------------------------------
+ * HeroUI 입력창 · 탭을 회색 배경 위에서도 또렷하게
+ * (배경이 회색이 되면서 기본 회색 입력창이 묻혀 보이지 않게)
+ * ------------------------------------------------------------------ */
+/* 배경 위 입력창은 흰색, 카드 안 입력창은 옅은 회색 */
+[data-slot="input-wrapper"].bg-default-100,
+[data-slot="trigger"].bg-default-100 {
+  background-color: hsl(var(--heroui-content1));
+}
+.bg-content1 [data-slot="input-wrapper"].bg-default-100,
+.bg-content1 [data-slot="trigger"].bg-default-100,
+[role="dialog"] [data-slot="input-wrapper"].bg-default-100,
+[role="dialog"] [data-slot="trigger"].bg-default-100 {
+  background-color: hsl(var(--heroui-content2));
+}
+[data-slot="input-wrapper"].bg-default-100[data-hover="true"],
+[data-slot="trigger"].bg-default-100[data-hover="true"] {
+  background-color: hsl(var(--heroui-content2));
+}
+.bg-content1 [data-slot="input-wrapper"].bg-default-100[data-hover="true"],
+[role="dialog"] [data-slot="input-wrapper"].bg-default-100[data-hover="true"] {
+  background-color: hsl(var(--heroui-content3));
+}
+
+/* 탭: 바탕은 조금 진한 회색, 고른 탭은 흰색 */
+html:not(.dark) [data-slot="tabList"].bg-default-100 {
+  background-color: #e5e8eb;
+}
+html:not(.dark) [data-slot="cursor"].bg-background {
+  background-color: hsl(var(--heroui-content1));
+}

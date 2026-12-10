@@ -40,7 +40,7 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
   return (
     <Card className="w-full">
       <CardBody className="flex flex-row items-center gap-3">
-        <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-gray-100 dark:bg-slate-800">
+        <div className="flex h-12 w-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-gray-100 dark:bg-content2">
           <span className="text-sm font-bold text-[#005197] dark:text-color_light">
             {item.time || "종일"}
           </span>
@@ -126,7 +126,7 @@ export default function SchedulePage() {
 
           {selected && (
             <Section className="pt-0 lg:pt-4">
-              <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+              <p className="pb-2 app-group-label">
                 {selected.month}월 {selected.day}일 ({selected.weekday})
                 {selectedDate === today && " · 오늘"}
               </p>
@@ -140,7 +140,7 @@ export default function SchedulePage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex items-center gap-2 rounded-2xl bg-gray-100 px-4 py-3 text-sm text-gray-500 dark:bg-slate-800 dark:text-gray-400">
+                <div className="flex items-center gap-2 rounded-2xl bg-content1 px-4 py-3.5 text-sm text-default-500">
                   <CalendarDaysIcon className="size-5" />이 날은 일정이 없어요.
                 </div>
               )}
@@ -149,7 +149,7 @@ export default function SchedulePage() {
         </div>
 
         <Section>
-          <p className="pb-3 text-base font-bold text-[#005197] dark:text-blue-300">
+          <p className="app-section-title pb-3">
             다가오는 일정
           </p>
           {upcoming.length === 0 && (
