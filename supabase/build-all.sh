@@ -23,6 +23,14 @@ ORDER="members board notices prayer channel carpool push roles manna"
     cat admin.sql
     echo
   fi
+  if [ -f attendance_qr.sql ]; then
+    echo
+    echo "-- ════════════════════════════════════════"
+    echo "-- attendance_qr.sql"
+    echo "-- ════════════════════════════════════════"
+    cat attendance_qr.sql
+    echo
+  fi
   # 회원 전용 잠금은 모든 테이블이 만들어진 뒤 마지막에 돌린다.
   echo
   echo "-- ════════════════════════════════════════"
