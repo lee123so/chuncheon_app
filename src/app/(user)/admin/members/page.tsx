@@ -19,10 +19,14 @@ import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import {
   AdminMember,
   AdminMemberPatch,
+  MemberGrade,
+  fetchAdminDepartmentListApi,
   fetchAdminMemberListApi,
+  fetchMemberGradeListApi,
   formatDate,
   updateAdminMemberApi,
 } from "@/apis/adminApi";
+import { DepartmentRow } from "@/apis/departmentApi";
 import { CAR_SEAT_OPTION_LIST } from "@/apis/memberApi";
 import {
   AdminListState,
@@ -72,9 +76,15 @@ const getCarText = (member: AdminMember) =>
   member.has_car ? `${member.car_seats ?? "?"}인승` : "없음";
 
 /** 엑셀에서 열리도록 BOM 을 붙인 CSV 로 내려받는다. */
-const downloadCsv = (memberList: AdminMember[]) => {
+const downloadCsv = (
+  memberList: AdminMember[],
+  getDepartmentName: (id: string | null) => string,
+  getGradeName: (id: string | null) => string,
+) => {
   const header = [
     "이름",
+    "부서",
+    "등급",
     "이메일",
     "연락처",
     "생년월일",
@@ -87,6 +97,8 @@ const downloadCsv = (memberList: AdminMember[]) => {
   ];
   const rowList = memberList.map((m) => [
     m.name,
+    getDepartmentName(m.department_id),
+    getGradeName(m.grade_id),
     m.email,
     m.phone ?? "",
     m.birth_date ?? "",
@@ -117,7 +129,14 @@ export default function AdminMembersPage() {
   const { data, setData, isLoading, errorMessage } = useAdminData<
     AdminMember[]
   >(fetchAdminMemberListApi, []);
+  const departments = useAdminData<DepartmentRow[]>(
+    fetchAdminDepartmentListApi,
+    [],
+  );
+  const grades = useAdminData<MemberGrade[]>(fetchMemberGradeListApi, []);
   const [keyword, setKeyword] = useState("");
+  /** "" 전체, "none" 부서 없음, 그 밖에는 부서 id */
+  const [departmentFilter, setDepartmentFilter] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
   const [editing, setEditing] = useState<AdminMember | null>(null);
   const [message, setMessage] = useState("");
@@ -130,12 +149,21 @@ export default function AdminMembersPage() {
     return data.filter(
       (member) =>
         matchFilter(member, filter) &&
+        (!departmentFilter ||
+          (departmentFilter === "none"
+            ? !member.department_id
+            : member.department_id === departmentFilter)) &&
         (!word ||
           member.name.toLowerCase().includes(word) ||
           member.email.toLowerCase().includes(word) ||
           (member.phone ?? "").includes(word)),
     );
-  }, [data, keyword, filter]);
+  }, [data, keyword, filter, departmentFilter]);
+
+  const getDepartmentName = (id: string | null) =>
+    departments.data.find((row) => row.id === id)?.name ?? "";
+  const getGradeName = (id: string | null) =>
+    grades.data.find((row) => row.id === id)?.name ?? "";
 
   const handleSave = async () => {
     if (!editing) return;
@@ -163,6 +191,8 @@ export default function AdminMembersPage() {
       marital_status: editing.marital_status,
       salvation_date: editing.salvation_date || null,
       role: editing.role,
+      department_id: editing.department_id || null,
+      grade_id: editing.grade_id || null,
     };
 
     setIsSaving(true);
@@ -193,7 +223,9 @@ export default function AdminMembersPage() {
             isDisabled={visibleList.length === 0}
             size="sm"
             variant="flat"
-            onPress={() => downloadCsv(visibleList)}
+            onPress={() =>
+              downloadCsv(visibleList, getDepartmentName, getGradeName)
+            }
           >
             명단 내려받기 (CSV)
           </Button>
@@ -212,6 +244,25 @@ export default function AdminMembersPage() {
           value={keyword}
           onValueChange={setKeyword}
         />
+        <Select
+          aria-label="부서로 거르기"
+          className="max-w-xs"
+          selectedKeys={[departmentFilter || "all"]}
+          size="sm"
+          onChange={(event) =>
+            setDepartmentFilter(
+              event.target.value === "all" ? "" : event.target.value,
+            )
+          }
+        >
+          {[
+            { id: "all", name: "모든 부서" },
+            ...departments.data,
+            { id: "none", name: "부서 없음" },
+          ].map((row) => (
+            <SelectItem key={row.id}>{row.name}</SelectItem>
+          ))}
+        </Select>
         <div className="flex flex-wrap gap-2">
           {FILTER_LIST.map((item) => (
             <Chip
@@ -241,10 +292,11 @@ export default function AdminMembersPage() {
 
       {visibleList.length > 0 && (
         <div className="overflow-x-auto rounded-2xl border border-gray-100 dark:border-slate-800">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[860px] text-left text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500 dark:bg-slate-900 dark:text-gray-400">
               <tr>
                 <th className="px-3 py-2">이름</th>
+                <th className="px-3 py-2">부서 · 등급</th>
                 <th className="px-3 py-2">연락처</th>
                 <th className="px-3 py-2">생년월일</th>
                 <th className="px-3 py-2">차량</th>
@@ -279,6 +331,16 @@ export default function AdminMembersPage() {
                     <span className="text-xs text-gray-400">
                       {member.email}
                     </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="flex flex-col">
+                      <span>
+                        {getDepartmentName(member.department_id) || "-"}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        {getGradeName(member.grade_id)}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-3 py-2">{member.phone || "-"}</td>
                   <td className="px-3 py-2">{formatDate(member.birth_date)}</td>
@@ -330,6 +392,50 @@ export default function AdminMembersPage() {
                 </span>
               </ModalHeader>
               <ModalBody className="gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <Select
+                    label="부서"
+                    selectedKeys={[editing.department_id ?? "none"]}
+                    onChange={(event) =>
+                      update({
+                        department_id:
+                          !event.target.value || event.target.value === "none"
+                            ? null
+                            : event.target.value,
+                      })
+                    }
+                  >
+                    {[
+                      { id: "none", name: "부서 없음" },
+                      ...departments.data,
+                    ].map((row) => (
+                      <SelectItem key={row.id}>{row.name}</SelectItem>
+                    ))}
+                  </Select>
+                  <Select
+                    description={
+                      grades.data.length
+                        ? undefined
+                        : "부서·등급 메뉴에서 등급을 먼저 만들어요."
+                    }
+                    label="등급"
+                    selectedKeys={[editing.grade_id ?? "none"]}
+                    onChange={(event) =>
+                      update({
+                        grade_id:
+                          !event.target.value || event.target.value === "none"
+                            ? null
+                            : event.target.value,
+                      })
+                    }
+                  >
+                    {[{ id: "none", name: "등급 없음" }, ...grades.data].map(
+                      (row) => (
+                        <SelectItem key={row.id}>{row.name}</SelectItem>
+                      ),
+                    )}
+                  </Select>
+                </div>
                 <Input
                   label="이름"
                   maxLength={20}

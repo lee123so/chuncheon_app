@@ -8,11 +8,13 @@ import { ChevronLeftIcon, MegaphoneIcon } from "@heroicons/react/24/outline";
 
 import { fetchChannelPostApi } from "@/apis/channelApi";
 import { getRelativeTime } from "@/apis/boardApi";
-import { ChannelPost, getChannel } from "@/data/channel";
+import { useChannelList } from "@/apis/departmentApi";
+import { ChannelPost } from "@/data/channel";
 
 export default function ChannelPostPage() {
   const { id, postId } = useParams<{ id: string; postId: string }>();
-  const channel = getChannel(id);
+  const { channelList } = useChannelList();
+  const channel = channelList.find((item) => item.id === id);
   const [post, setPost] = useState<ChannelPost | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -46,7 +48,9 @@ export default function ChannelPostPage() {
       )}
 
       {!isLoading && !post && (
-        <p className="py-20 text-center text-sm text-gray-400">글을 찾을 수 없어요.</p>
+        <p className="py-20 text-center text-sm text-gray-400">
+          글을 찾을 수 없어요.
+        </p>
       )}
 
       {post && (

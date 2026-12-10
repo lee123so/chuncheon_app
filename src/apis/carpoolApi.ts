@@ -35,6 +35,8 @@ export type CarpoolPlan = {
   carList: CarpoolCar[];
   isPublished: boolean;
   updatedAt: string;
+  /** 이 편성을 짠 출석 모임. 카풀은 그 모임에 출석한 사람으로만 짠다. */
+  attendanceSessionId: string | null;
 };
 
 export type CarpoolPlanDraft = Omit<CarpoolPlan, "id" | "updatedAt"> & {
@@ -70,6 +72,7 @@ type PlanRow = {
   id: string;
   title: string;
   service_date: string;
+  attendance_session_id?: string | null;
   meeting_place: string | null;
   memo: string | null;
   car_list: CarpoolCar[];
@@ -85,12 +88,14 @@ type MemberRow = {
 };
 
 /** 로그인한 사람이면 그 토큰으로(만료되면 자동 갱신), 아니면 익명 키로 요청한다. */
-const getHeaders = (extra: Record<string, string> = {}) => getAuthHeaders(extra);
+const getHeaders = (extra: Record<string, string> = {}) =>
+  getAuthHeaders(extra);
 
 const toPlan = (row: PlanRow): CarpoolPlan => ({
   id: String(row.id),
   title: row.title,
   serviceDate: row.service_date,
+  attendanceSessionId: row.attendance_session_id ?? null,
   meetingPlace: row.meeting_place ?? "",
   memo: row.memo ?? "",
   carList: row.car_list ?? [],
@@ -232,6 +237,7 @@ export const saveCarpoolPlanApi = async (
   const body = {
     title: draft.title,
     service_date: draft.serviceDate,
+    attendance_session_id: draft.attendanceSessionId,
     meeting_place: draft.meetingPlace,
     memo: draft.memo,
     car_list: draft.carList,
@@ -321,4 +327,42 @@ export const getAutoAssignedCarList = (
   });
 
   return { carList: nextCarList, leftoverList };
+};
+
+/* ── 출석 모임 (카풀은 출석한 사람으로만 짠다) ─────────────── */
+
+export type CarpoolSession = {
+  id: string;
+  title: string;
+  sessionDate: string;
+  /** 출석한 회원 id */
+  attendeeIdList: string[];
+};
+
+/** 최근 출석 모임과 각 모임의 출석자 (관리자만 볼 수 있다) */
+export const fetchCarpoolSessionListApi = async (): Promise<
+  CarpoolSession[]
+> => {
+  if (!isCarpoolConnected) return [];
+
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/attendance_sessions?select=id,title,session_date,attendance_records(member_id)&order=session_date.desc,created_at.desc&limit=20`,
+    { headers: await getHeaders(), cache: "no-store" },
+  );
+
+  if (!response.ok) throw new Error("출석 모임을 불러오지 못했어요.");
+
+  const rowList: {
+    id: string;
+    title: string;
+    session_date: string;
+    attendance_records: { member_id: string }[];
+  }[] = await response.json();
+
+  return rowList.map((row) => ({
+    id: row.id,
+    title: row.title,
+    sessionDate: row.session_date,
+    attendeeIdList: row.attendance_records.map((record) => record.member_id),
+  }));
 };

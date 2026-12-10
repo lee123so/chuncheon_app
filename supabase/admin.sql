@@ -6,8 +6,10 @@
 --   1. schedule_events      : 일정(달력). 누구나 읽고 관리자만 쓰기
 --   2. attendance_sessions  : 출석을 받을 모임(날짜·이름)
 --      attendance_records   : 누가 출석했는지. 본인은 오늘 열린 모임에만 체크, 관리자는 전부
---   3. admin_member_list()  : 회원 명단 + 이메일 (관리자만)
 --   4. admin_dashboard()    : 대시보드 숫자 모음 (관리자만)
+--   5. departments          : 부서 (이름·순서를 관리자가 바꿈, 부서 채널과 연동)
+--   6. member_grades        : 회원 등급 + admin_members() 회원 명단
+--   7. carpool_plans.attendance_session_id : 카풀은 출석한 사람으로만
 
 -- 1. 일정 ------------------------------------------------------------------
 
@@ -92,41 +94,6 @@ drop policy if exists "관리자 출석 기록 관리" on public.attendance_reco
 create policy "관리자 출석 기록 관리" on public.attendance_records
   for all using (public.is_admin()) with check (public.is_admin());
 
--- 3. 회원 명단 (이메일 포함, 관리자만) ---------------------------------------
-
-drop function if exists public.admin_member_list();
-create function public.admin_member_list()
-returns table (
-  id uuid,
-  email text,
-  name text,
-  phone text,
-  birth_date date,
-  gender text,
-  has_car boolean,
-  car_seats smallint,
-  marital_status text,
-  salvation_date date,
-  role text,
-  created_at timestamptz,
-  last_sign_in_at timestamptz
-)
-language sql
-stable
-security definer set search_path = public
-as $$
-  select p.id, u.email::text, p.name, p.phone, p.birth_date, p.gender,
-         p.has_car, p.car_seats, p.marital_status, p.salvation_date,
-         p.role, p.created_at, u.last_sign_in_at
-  from public.member_profiles p
-  join auth.users u on u.id = p.id
-  where public.is_admin()
-  order by p.name;
-$$;
-
-revoke all on function public.admin_member_list() from public, anon;
-grant execute on function public.admin_member_list() to authenticated;
-
 -- 4. 대시보드 숫자 (관리자만) -------------------------------------------------
 
 drop function if exists public.admin_dashboard();
@@ -185,3 +152,126 @@ $$;
 
 revoke all on function public.admin_dashboard() from public, anon;
 grant execute on function public.admin_dashboard() to authenticated;
+
+-- 5. 부서 (해마다 이름이 바뀔 수 있어서 관리자 화면에서 고친다) -------------------
+-- id 는 부서 채널 글(channel_posts.channel_id)과 이어지는 고유값이라 이름을 바꿔도 그대로다.
+
+create table if not exists public.departments (
+  id text primary key default substr(md5(random()::text), 1, 8),
+  name text not null check (char_length(name) between 1 and 20),
+  description text check (char_length(description) <= 100),
+  emoji text not null default '👥' check (char_length(emoji) <= 8),
+  color text not null default 'sky'
+    check (color in ('rose', 'sky', 'amber', 'emerald', 'violet', 'orange', 'teal', 'pink', 'indigo', 'lime')),
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+insert into public.departments (id, name, description, emoji, color, sort_order)
+values
+  ('love', '사랑부', '서로 사랑하며 섬기는 사랑부 채널', '❤️', 'rose', 1),
+  ('unity', '합심부', '마음을 모아 함께하는 합심부 채널', '🤝', 'sky', 2),
+  ('thanks', '감사부', '범사에 감사하는 감사부 채널', '🙏', 'amber', 3)
+on conflict (id) do nothing;
+
+alter table public.departments enable row level security;
+
+drop policy if exists "누구나 부서 읽기" on public.departments;
+create policy "누구나 부서 읽기" on public.departments
+  for select using (true);
+drop policy if exists "관리자 부서 관리" on public.departments;
+create policy "관리자 부서 관리" on public.departments
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- 6. 회원 등급 (이름은 관리자가 정한다) -----------------------------------------
+-- permissions 는 나중에 등급별로 관리자 메뉴 권한을 나눌 때 쓴다. (예: {'notices','schedule'})
+-- 지금은 member_profiles.role = 'admin' 인 회원만 관리자 화면에 들어올 수 있다.
+
+create table if not exists public.member_grades (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique check (char_length(name) between 1 and 20),
+  description text check (char_length(description) <= 100),
+  sort_order integer not null default 0,
+  permissions text[] not null default '{}',
+  created_at timestamptz not null default now()
+);
+
+alter table public.member_grades enable row level security;
+
+drop policy if exists "회원 등급 읽기" on public.member_grades;
+create policy "회원 등급 읽기" on public.member_grades
+  for select using (auth.uid() is not null);
+drop policy if exists "관리자 등급 관리" on public.member_grades;
+create policy "관리자 등급 관리" on public.member_grades
+  for all using (public.is_admin()) with check (public.is_admin());
+
+alter table public.member_profiles
+  add column if not exists department_id text references public.departments (id) on delete set null;
+alter table public.member_profiles
+  add column if not exists grade_id uuid references public.member_grades (id) on delete set null;
+
+-- 부서와 등급은 관리자만 정할 수 있다. (본인 정보 고치기로 바꾸지 못하게)
+create or replace function public.guard_member_assignment()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if (new.department_id is distinct from old.department_id
+      or new.grade_id is distinct from old.grade_id)
+     and auth.uid() is not null
+     and not public.is_admin() then
+    raise exception '부서와 등급은 관리자만 바꿀 수 있어요.';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.guard_member_assignment() from public, anon, authenticated;
+
+drop trigger if exists guard_member_assignment on public.member_profiles;
+create trigger guard_member_assignment
+  before update on public.member_profiles
+  for each row execute function public.guard_member_assignment();
+
+-- 회원 명단 + 이메일 + 부서·등급 (관리자만)
+-- (예전 이름 admin_member_list 는 더 이상 쓰지 않는다)
+create or replace function public.admin_members()
+returns table (
+  id uuid,
+  email text,
+  name text,
+  phone text,
+  birth_date date,
+  gender text,
+  has_car boolean,
+  car_seats smallint,
+  marital_status text,
+  salvation_date date,
+  role text,
+  department_id text,
+  grade_id uuid,
+  created_at timestamptz,
+  last_sign_in_at timestamptz
+)
+language sql
+stable
+security definer set search_path = public
+as $$
+  select p.id, u.email::text, p.name, p.phone, p.birth_date, p.gender,
+         p.has_car, p.car_seats, p.marital_status, p.salvation_date,
+         p.role, p.department_id, p.grade_id, p.created_at, u.last_sign_in_at
+  from public.member_profiles p
+  join auth.users u on u.id = p.id
+  where public.is_admin()
+  order by p.name;
+$$;
+
+revoke all on function public.admin_members() from public, anon;
+grant execute on function public.admin_members() to authenticated;
+
+-- 7. 카풀은 그날 출석한 사람으로만 짠다 -------------------------------------------
+alter table public.carpool_plans
+  add column if not exists attendance_session_id uuid
+    references public.attendance_sessions (id) on delete set null;

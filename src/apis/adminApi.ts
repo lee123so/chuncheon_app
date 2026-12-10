@@ -9,6 +9,8 @@
  * 이 파일은 공통 요청 함수와, 회원·대시보드처럼 관리자만 쓰는 함수를 모아 둔다.
  */
 
+import type { DepartmentRow } from "@/apis/departmentApi";
+
 import { getAuthHeaders } from "@/apis/supabaseAuth";
 
 export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
@@ -160,6 +162,8 @@ export type AdminMember = {
   marital_status: "single" | "married" | null;
   salvation_date: string | null;
   role: MemberRole;
+  department_id: string | null;
+  grade_id: string | null;
   created_at: string;
   last_sign_in_at: string | null;
 };
@@ -176,14 +180,40 @@ export type AdminMemberPatch = Partial<
     | "marital_status"
     | "salvation_date"
     | "role"
+    | "department_id"
+    | "grade_id"
   >
 >;
 
 export const fetchAdminMemberListApi = () =>
-  adminRpc<AdminMember[]>("admin_member_list");
+  adminRpc<AdminMember[]>("admin_members");
 
 export const updateAdminMemberApi = (id: string, patch: AdminMemberPatch) =>
   adminUpdate<AdminMember>("member_profiles", eq("id", id), patch);
+
+/* ── 부서 · 등급 ───────────────────────────────────────── */
+
+export type MemberGrade = {
+  id: string;
+  name: string;
+  description: string | null;
+  sort_order: number;
+  /** 나중에 등급별 관리자 메뉴 권한을 나눌 때 쓴다. (메뉴 경로 목록) */
+  permissions: string[];
+  created_at: string;
+};
+
+export const fetchMemberGradeListApi = () =>
+  adminSelect<MemberGrade>(
+    "member_grades",
+    "select=*&order=sort_order.asc,created_at.asc",
+  );
+
+export const fetchAdminDepartmentListApi = () =>
+  adminSelect<DepartmentRow>(
+    "departments",
+    "select=*&order=sort_order.asc,created_at.asc",
+  );
 
 /* ── 공통 표시 ────────────────────────────────────────── */
 

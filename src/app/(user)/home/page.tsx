@@ -27,12 +27,13 @@ import Link from "next/link";
 import { imageList, rankData } from "@/data/test";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
-import { channelList } from "@/data/channel";
+import { useChannelList } from "@/apis/departmentApi";
 import NoticeListItem from "@/components/notice/NoticeListItem";
 import { Notice, fetchNoticeListApi } from "@/apis/noticeApi";
 import { useEffect, useState } from "react";
 import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
 export default function MobileView() {
+  const { channelList } = useChannelList();
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
 
   useEffect(() => {
