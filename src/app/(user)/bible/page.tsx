@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Button,
@@ -8,11 +8,16 @@ import {
   CardBody,
   CardFooter,
   CardHeader,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalHeader,
   Textarea,
 } from "@heroui/react";
-import { BookOpenIcon } from "@heroicons/react/24/outline";
+import { BookOpenIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
 import PageHeader from "@/components/common/PageHeader";
+import BibleReader from "@/components/bible/BibleReader";
 import Section from "@/components/ui/Section";
 import { todayMeditation } from "@/data/sample";
 import {
@@ -26,6 +31,7 @@ import {
   getMannaTodayKey,
   saveTodayMannaApi,
 } from "@/apis/mannaApi";
+import { passageToText, takeMannaVerseDraft } from "@/apis/bibleApi";
 
 export default function BiblePage() {
   const [note, setNote] = useState("");
@@ -35,6 +41,28 @@ export default function BiblePage() {
   const [entryList, setEntryList] = useState<MannaEntry[]>([]);
   const [ranking, setRanking] = useState<MannaRank[]>([]);
   const [myStats, setMyStats] = useState<MyMannaStats | null>(null);
+  const [verseModalOpen, setVerseModalOpen] = useState(false);
+  const noteRef = useRef(note);
+
+  noteRef.current = note;
+
+  /** 고른 성경 구절을 만나 글 끝에 붙인다. */
+  const appendVerse = (text: string) => {
+    const prev = noteRef.current;
+    const next = prev.trim() ? `${prev.trimEnd()}\n\n${text}` : text;
+
+    if (next.length > MANNA_CONTENT_MAX_LENGTH) {
+      setError(
+        `만나는 ${MANNA_CONTENT_MAX_LENGTH}자까지 쓸 수 있어요. 구절을 조금 줄여 주세요.`,
+      );
+
+      return;
+    }
+    noteRef.current = `${next}\n\n`;
+    setNote(noteRef.current);
+    setSaved(false);
+    setError("");
+  };
 
   const loadRanking = () => {
     fetchMannaRankingApi(5)
@@ -46,17 +74,24 @@ export default function BiblePage() {
   };
 
   useEffect(() => {
+    // 성경 읽기 화면에서 "만나에 담기"로 넘어온 구절
+    const verseDraft = takeMannaVerseDraft();
+
     fetchMyMannaListApi()
       .then((list) => {
         setEntryList(list);
         const today = list.find((entry) => entry.date === getMannaTodayKey());
 
         if (today) {
+          noteRef.current = today.content;
           setNote(today.content);
           setSaved(true);
         }
       })
-      .catch(() => setEntryList([]));
+      .catch(() => setEntryList([]))
+      .finally(() => {
+        if (verseDraft) appendVerse(verseDraft);
+      });
     loadRanking();
   }, []);
 
@@ -85,10 +120,23 @@ export default function BiblePage() {
 
   return (
     <div>
-      <PageHeader
-        description="오늘 하루를 만나로 시작해요."
-        title="오늘의 만나"
-      />
+      <div className="flex items-center justify-between gap-2">
+        <PageHeader
+          description="오늘 하루를 만나로 시작해요."
+          title="오늘의 만나"
+        />
+        <Button
+          as={Link}
+          endContent={<ChevronRightIcon className="size-4" />}
+          href="/bible/read"
+          radius="full"
+          size="sm"
+          startContent={<BookOpenIcon className="size-4" />}
+          variant="flat"
+        >
+          성경 읽기
+        </Button>
+      </div>
 
       <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
         <div>
@@ -129,8 +177,17 @@ export default function BiblePage() {
                   }}
                 />
               </CardBody>
-              <CardFooter className="items-center justify-between gap-2 pt-0">
-                <span className="text-xs text-danger">
+              <CardFooter className="flex-wrap items-center justify-between gap-2 pt-0">
+                <Button
+                  radius="full"
+                  size="sm"
+                  startContent={<BookOpenIcon className="size-4" />}
+                  variant="flat"
+                  onPress={() => setVerseModalOpen(true)}
+                >
+                  성경 구절 넣기
+                </Button>
+                <span className="flex-1 text-xs text-danger">
                   {error && (
                     <>
                       {error}{" "}
@@ -239,6 +296,43 @@ export default function BiblePage() {
           </Section>
         </div>
       </div>
+
+      <Modal
+        isOpen={verseModalOpen}
+        placement="center"
+        scrollBehavior="inside"
+        size="2xl"
+        onClose={() => setVerseModalOpen(false)}
+      >
+        <ModalContent>
+          <ModalHeader className="flex flex-col">
+            성경 구절 넣기
+            <span className="text-xs font-normal text-gray-400">
+              넣을 절을 눌러 고른 뒤 아래 버튼을 눌러 주세요.
+            </span>
+          </ModalHeader>
+          <ModalBody className="pb-0">
+            {verseModalOpen && (
+              <BibleReader
+                inline
+                renderActions={(passage) => (
+                  <Button
+                    color="primary"
+                    radius="full"
+                    size="sm"
+                    onPress={async () => {
+                      appendVerse(await passageToText(passage));
+                      setVerseModalOpen(false);
+                    }}
+                  >
+                    이 구절 넣기
+                  </Button>
+                )}
+              />
+            )}
+          </ModalBody>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }
