@@ -23,7 +23,7 @@ import PushSettingCard from "@/components/PushSettingCard";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import Section from "@/components/ui/Section";
 import { RightArrowIcon } from "@/config/icons";
-import { channelList } from "@/data/channel";
+import { useChannelList } from "@/apis/departmentApi";
 
 const guestMenus = [
   { label: "로그인", href: "/auth/login" },
@@ -35,6 +35,7 @@ export default function ProfilePage() {
   const [mannaStats, setMannaStats] = useState<MyMannaStats | null>(null);
   const [myProfile, setMyProfile] = useState<MyProfile | null>(null);
   const [attendanceRate, setAttendanceRate] = useState<number | null>(null);
+  const { channelList } = useChannelList();
 
   useEffect(() => {
     fetchMyMannaStatsApi()

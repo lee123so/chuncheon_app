@@ -7,13 +7,26 @@ import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
 import { fetchChannelPostListApi, isChannelConnected } from "@/apis/channelApi";
 import { getRelativeTime } from "@/apis/boardApi";
-import { ChannelPost, channelList } from "@/data/channel";
-import { fetchMyProfileApi } from "@/apis/memberApi";
+import { fetchMyDepartmentIdApi, useChannelList } from "@/apis/departmentApi";
+import { ChannelPost } from "@/data/channel";
+import { profile } from "@/data/sample";
+import { isDepartmentConnected } from "@/apis/departmentApi";
 
 export default function ChannelListPage() {
   const [postList, setPostList] = useState<ChannelPost[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
+  const { channelList } = useChannelList();
+  // 관리자가 정해 준 내 부서. (체험 모드에서는 샘플 프로필의 부서 이름)
   const [myDepartmentId, setMyDepartmentId] = useState("");
+
+  useEffect(() => {
+    fetchMyDepartmentIdApi().then(setMyDepartmentId);
+  }, []);
+
+  const isMine = (channel: { id: string; name: string }) =>
+    isDepartmentConnected
+      ? channel.id === myDepartmentId
+      : channel.name === profile.department;
 
   useEffect(() => {
     const handleLoad = async () => {
@@ -25,15 +38,11 @@ export default function ChannelListPage() {
     };
 
     handleLoad();
-    fetchMyProfileApi()
-      .then((me) => setMyDepartmentId(me?.departmentId ?? ""))
-      .catch(() => setMyDepartmentId(""));
   }, []);
 
   // 내 부서 채널을 맨 위로
   const sortedChannelList = [...channelList].sort(
-    (a, b) =>
-      Number(b.id === myDepartmentId) - Number(a.id === myDepartmentId)
+    (a, b) => Number(isMine(b)) - Number(isMine(a)),
   );
 
   return (
@@ -54,16 +63,20 @@ export default function ChannelListPage() {
       )}
 
       {errorMessage && (
-        <p className="py-4 text-center text-sm text-color_error">{errorMessage}</p>
+        <p className="py-4 text-center text-sm text-color_error">
+          {errorMessage}
+        </p>
       )}
 
       <ul className="mt-4 flex flex-col gap-3">
         {sortedChannelList.map((channel) => {
           const channelPostList = postList.filter(
-            (post) => post.channelId === channel.id
+            (post) => post.channelId === channel.id,
           );
-          const latestNotice = channelPostList.find((post) => post.type === "notice");
-          const isMyChannel = channel.id === myDepartmentId;
+          const latestNotice = channelPostList.find(
+            (post) => post.type === "notice",
+          );
+          const isMyChannel = isMine(channel);
 
           return (
             <li key={channel.id}>

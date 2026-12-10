@@ -10,7 +10,9 @@ import {
   CarpoolCar,
   CarpoolMember,
   CarpoolPlan,
+  CarpoolSession,
   deleteCarpoolPlanApi,
+  fetchCarpoolSessionListApi,
   fetchCarpoolMemberListApi,
   fetchCarpoolPlanListApi,
   getAutoAssignedCarList,
@@ -42,7 +44,10 @@ const getEmptyForm = () => ({
 });
 
 export default function AdminCarpoolPage() {
-  const [memberList, setMemberList] = useState<CarpoolMember[]>([]);
+  /** 가입한 전체 회원. 실제 배정 대상은 고른 출석 모임에 출석한 사람만이다. */
+  const [allMemberList, setAllMemberList] = useState<CarpoolMember[]>([]);
+  const [sessionList, setSessionList] = useState<CarpoolSession[]>([]);
+  const [sessionId, setSessionId] = useState("");
   const [isSample, setIsSample] = useState(false);
   const [planList, setPlanList] = useState<CarpoolPlan[]>([]);
   const [form, setForm] = useState(getEmptyForm);
@@ -53,6 +58,19 @@ export default function AdminCarpoolPage() {
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  const selectedSession = sessionList.find((item) => item.id === sessionId);
+  // Supabase 가 연결되어 있으면 고른 모임에 출석한 사람만 카풀 대상이다.
+  // (체험 모드에는 출석 기록이 없어서 전체 명단을 쓴다)
+  const memberList = useMemo(
+    () =>
+      isCarpoolConnected
+        ? allMemberList.filter((member) =>
+            selectedSession?.attendeeIdList.includes(member.id),
+          )
+        : allMemberList,
+    [allMemberList, selectedSession],
+  );
 
   const memberById = useMemo(
     () => new Map(memberList.map((member) => [member.id, member])),
@@ -76,18 +94,51 @@ export default function AdminCarpoolPage() {
     setErrorMessage("");
   };
 
+  /** 출석 모임을 고르면 그 모임 출석자로 새 편성을 시작한다. */
+  const selectSession = (
+    session: CarpoolSession | undefined,
+    members: CarpoolMember[] = allMemberList,
+  ) => {
+    setSessionId(session?.id ?? "");
+    setNewPlan(
+      session
+        ? members.filter((member) => session.attendeeIdList.includes(member.id))
+        : [],
+    );
+    if (session) {
+      setForm((prev) => ({
+        ...prev,
+        title: session.title,
+        serviceDate: session.sessionDate,
+      }));
+    }
+  };
+
+  const resetPlan = () =>
+    isCarpoolConnected
+      ? selectSession(selectedSession)
+      : setNewPlan(memberList);
+
   useEffect(() => {
     const handleLoad = async () => {
       try {
-        const [memberResult, nextPlanList] = await Promise.all([
-          fetchCarpoolMemberListApi(),
-          fetchCarpoolPlanListApi(),
-        ]);
+        const [memberResult, nextPlanList, nextSessionList] = await Promise.all(
+          [
+            fetchCarpoolMemberListApi(),
+            fetchCarpoolPlanListApi(),
+            fetchCarpoolSessionListApi(),
+          ],
+        );
 
-        setMemberList(memberResult.memberList);
+        setAllMemberList(memberResult.memberList);
         setIsSample(memberResult.isSample);
         setPlanList(nextPlanList);
-        setNewPlan(memberResult.memberList);
+        setSessionList(nextSessionList);
+        if (isCarpoolConnected) {
+          selectSession(nextSessionList[0], memberResult.memberList);
+        } else {
+          setNewPlan(memberResult.memberList);
+        }
       } catch (error) {
         setErrorMessage((error as Error).message);
       }
@@ -154,33 +205,27 @@ export default function AdminCarpoolPage() {
   };
 
   const handleEditPlan = (plan: CarpoolPlan) => {
-    // 편성표에 있는 사람이 명단에 없으면(탈퇴 등) 명단에 잠시 붙여 둔다.
-    const extraList: CarpoolMember[] = [];
+    // 편성은 그 모임 출석자로만 짠다. 명단에 없는 사람(결석·탈퇴)은 빼고 불러온다.
+    const planSession = sessionList.find(
+      (item) => item.id === plan.attendanceSessionId,
+    );
+    const attendeeIdList = isCarpoolConnected
+      ? (planSession?.attendeeIdList ?? [])
+      : allMemberList.map((member) => member.id);
 
-    plan.carList.forEach((car) => {
-      if (!memberById.has(car.driverId)) {
-        extraList.push({
-          id: car.driverId,
-          name: car.driverName,
-          hasCar: true,
-          carSeats: car.seats,
-        });
-      }
-      car.passengerList.forEach((passenger) => {
-        if (!memberById.has(passenger.id)) {
-          extraList.push({ ...passenger, hasCar: false, carSeats: null });
-        }
-      });
-    });
-    if (extraList.length) setMemberList((prev) => [...prev, ...extraList]);
+    if (isCarpoolConnected) setSessionId(planSession?.id ?? "");
 
     const nextAssignment: Record<string, string> = {};
 
-    plan.carList.forEach((car) =>
-      car.passengerList.forEach((passenger) => {
-        nextAssignment[passenger.id] = car.driverId;
-      }),
-    );
+    plan.carList
+      .filter((car) => attendeeIdList.includes(car.driverId))
+      .forEach((car) =>
+        car.passengerList
+          .filter((passenger) => attendeeIdList.includes(passenger.id))
+          .forEach((passenger) => {
+            nextAssignment[passenger.id] = car.driverId;
+          }),
+      );
     setForm({
       id: plan.id,
       title: plan.title,
@@ -189,7 +234,11 @@ export default function AdminCarpoolPage() {
       memo: plan.memo,
       isPublished: plan.isPublished,
     });
-    setDriverIdList(plan.carList.map((car) => car.driverId));
+    setDriverIdList(
+      plan.carList
+        .map((car) => car.driverId)
+        .filter((id) => attendeeIdList.includes(id)),
+    );
     setRiderIdList(Object.keys(nextAssignment));
     setAssignment(nextAssignment);
     setMessage("");
@@ -221,6 +270,7 @@ export default function AdminCarpoolPage() {
         title: form.title.trim(),
         carList,
         isPublished,
+        attendanceSessionId: sessionId || null,
       });
 
       setForm((prev) => ({ ...prev, id: saved.id, isPublished }));
@@ -241,7 +291,7 @@ export default function AdminCarpoolPage() {
     try {
       await deleteCarpoolPlanApi(plan.id);
       setPlanList(await fetchCarpoolPlanListApi());
-      if (form.id === plan.id) setNewPlan(memberList);
+      if (form.id === plan.id) resetPlan();
     } catch (error) {
       setErrorMessage((error as Error).message);
     }
@@ -262,6 +312,42 @@ export default function AdminCarpoolPage() {
           {!isCarpoolConnected &&
             "체험 모드라 이 기기에만 저장돼요. Supabase 를 연결하면 모두에게 보여요."}
         </p>
+      )}
+
+      {isCarpoolConnected && (
+        <Section className="pb-0">
+          <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+            어느 모임의 카풀인가요?
+          </p>
+          {sessionList.length ? (
+            <div className="flex flex-wrap gap-2">
+              {sessionList.map((session) => (
+                <Chip
+                  key={session.id}
+                  className="cursor-pointer"
+                  color={session.id === sessionId ? "primary" : "default"}
+                  variant={session.id === sessionId ? "solid" : "bordered"}
+                  onClick={() => selectSession(session)}
+                >
+                  {session.sessionDate.slice(5).replace("-", "/")}{" "}
+                  {session.title} · {session.attendeeIdList.length}명
+                </Chip>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-500 dark:bg-slate-800 dark:text-gray-400">
+              출석 받은 모임이 없어요.{" "}
+              <Link className="text-primary underline" href="/admin/attendance">
+                출석 메뉴
+              </Link>
+              에서 모임을 열고 출석을 받은 뒤에 카풀을 짜 주세요.
+            </p>
+          )}
+          <p className="pt-2 text-xs text-color_text_highlight">
+            카풀은 고른 모임에 출석한 사람으로만 짜요. 빠진 사람이 있으면 출석
+            메뉴에서 출석을 체크해 주세요.
+          </p>
+        </Section>
       )}
 
       <Section>
@@ -339,7 +425,9 @@ export default function AdminCarpoolPage() {
           </div>
         ) : (
           <p className="text-xs text-color_text_highlight">
-            차가 있다고 가입한 회원이 아직 없어요.
+            {isCarpoolConnected
+              ? "출석한 사람 중에 차가 있는 회원이 없어요."
+              : "차가 있다고 가입한 회원이 아직 없어요."}
           </p>
         )}
 
@@ -510,7 +598,7 @@ export default function AdminCarpoolPage() {
             className="mt-2 w-full"
             size="sm"
             variant="light"
-            onPress={() => setNewPlan(memberList)}
+            onPress={resetPlan}
           >
             새 편성 만들기
           </Button>

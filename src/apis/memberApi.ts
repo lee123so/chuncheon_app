@@ -363,7 +363,7 @@ export type MyProfile = {
   gender: Gender | null;
   /** 형제 / 자매 (성별을 모르면 빈 문자열) */
   title: string;
-  /** 부서 id (channelList 의 id 와 같다: love, unity, thanks). 배정 전이면 빈 문자열 */
+  /** 부서 id (departments.id, 부서 채널 id 와 같다). 배정 전이면 빈 문자열 */
   departmentId: string;
   /** 가입한 날 (ISO) */
   joinedAt: string;

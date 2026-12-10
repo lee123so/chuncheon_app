@@ -31,7 +31,7 @@ import { fetchNextScheduleApi } from "@/apis/scheduleApi";
 import { MannaRank, fetchMannaRankingApi } from "@/apis/mannaApi";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
-import { channelList } from "@/data/channel";
+import { useChannelList } from "@/apis/departmentApi";
 import NoticeListItem from "@/components/notice/NoticeListItem";
 import { Notice, fetchNoticeListApi } from "@/apis/noticeApi";
 import { useEffect, useState } from "react";
@@ -61,6 +61,7 @@ const loadAttendanceText = async () => {
 };
 
 export default function MobileView() {
+  const { channelList } = useChannelList();
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
   const [mannaRanking, setMannaRanking] = useState<MannaRank[]>([]);
   const [greetingName, setGreetingName] = useState("");
