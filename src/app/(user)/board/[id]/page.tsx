@@ -11,6 +11,7 @@ import {
   getRelativeTime,
 } from "@/apis/boardApi";
 import BoardHeader from "@/components/board/BoardHeader";
+import { CommentSection, LikeButton } from "@/components/common/PostReactions";
 
 export default function PhotoDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -65,6 +66,11 @@ export default function PhotoDetailPage() {
               {photo.content}
             </p>
           )}
+          <div>
+            <LikeButton targetId={photo.id} targetType="photo" />
+          </div>
+          <hr className="border-default-200" />
+          <CommentSection targetId={photo.id} targetType="photo" />
         </article>
       )}
     </div>
