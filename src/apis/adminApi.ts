@@ -164,6 +164,8 @@ export type AdminMember = {
   role: MemberRole;
   department_id: string | null;
   grade_id: string | null;
+  /** 등급(직분) 배지. 한 사람에게 여러 개 달 수 있다. */
+  grade_ids: string[];
   created_at: string;
   last_sign_in_at: string | null;
 };
@@ -181,12 +183,27 @@ export type AdminMemberPatch = Partial<
     | "salvation_date"
     | "role"
     | "department_id"
-    | "grade_id"
+    | "grade_ids"
   >
 >;
 
-export const fetchAdminMemberListApi = () =>
-  adminRpc<AdminMember[]>("admin_members");
+export const fetchAdminMemberListApi = async () => {
+  const [memberList, badgeList] = await Promise.all([
+    adminRpc<Omit<AdminMember, "grade_ids">[]>("admin_members"),
+    adminRpc<{ id: string; grade_ids: string[] | null }[]>(
+      "admin_member_badges",
+    ).catch(() => []),
+  ]);
+  const badgeById = new Map(
+    badgeList.map((row) => [row.id, row.grade_ids ?? []]),
+  );
+
+  return memberList.map((member) => ({
+    ...member,
+    grade_ids:
+      badgeById.get(member.id) ?? (member.grade_id ? [member.grade_id] : []),
+  }));
+};
 
 export const updateAdminMemberApi = (id: string, patch: AdminMemberPatch) =>
   adminUpdate<AdminMember>("member_profiles", eq("id", id), patch);

@@ -4,6 +4,10 @@ import { useMemo, useState } from "react";
 import {
   Button,
   Chip,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
   Input,
   Modal,
   ModalBody,
@@ -26,7 +30,7 @@ import {
   formatDate,
   updateAdminMemberApi,
 } from "@/apis/adminApi";
-import { DepartmentRow } from "@/apis/departmentApi";
+import { DEPARTMENT_COLOR_CLASS, DepartmentRow } from "@/apis/departmentApi";
 import { CAR_SEAT_OPTION_LIST } from "@/apis/memberApi";
 import {
   AdminListState,
@@ -40,7 +44,7 @@ type FilterKey = "all" | "admin" | "car" | "married" | "single" | "salvation";
 
 const FILTER_LIST: { key: FilterKey; label: string }[] = [
   { key: "all", label: "전체" },
-  { key: "admin", label: "임원" },
+  { key: "admin", label: "관리자" },
   { key: "car", label: "차량 있음" },
   { key: "married", label: "기혼" },
   { key: "single", label: "미혼" },
@@ -84,7 +88,7 @@ const downloadCsv = (
   const header = [
     "이름",
     "부서",
-    "등급",
+    "직분·등급",
     "이메일",
     "연락처",
     "생년월일",
@@ -92,13 +96,16 @@ const downloadCsv = (
     "차량",
     "결혼",
     "구원생일",
-    "역할",
+    "권한",
     "가입일",
   ];
   const rowList = memberList.map((m) => [
     m.name,
     getDepartmentName(m.department_id),
-    getGradeName(m.grade_id),
+    m.grade_ids
+      .map((id) => getGradeName(id))
+      .filter(Boolean)
+      .join(" · "),
     m.email,
     m.phone ?? "",
     m.birth_date ?? "",
@@ -106,7 +113,7 @@ const downloadCsv = (
     getCarText(m),
     m.marital_status ? MARITAL_LABEL[m.marital_status] : "",
     m.salvation_date ?? "",
-    m.role === "admin" ? "임원" : "회원",
+    m.role === "admin" ? "관리자" : "회원",
     formatDate(m.created_at),
   ]);
   const csv = [header, ...rowList]
@@ -165,6 +172,33 @@ export default function AdminMembersPage() {
   const getGradeName = (id: string | null) =>
     grades.data.find((row) => row.id === id)?.name ?? "";
 
+  /** 목록에서 배지를 눌러 부서·등급을 바로 저장한다. */
+  const quickSave = async (
+    member: AdminMember,
+    patch: Pick<AdminMemberPatch, "department_id" | "grade_ids">,
+  ) => {
+    const before = member;
+
+    setMessage("");
+    setData((list) =>
+      list.map((item) =>
+        item.id === member.id ? { ...item, ...patch } : item,
+      ),
+    );
+    try {
+      await updateAdminMemberApi(member.id, patch);
+    } catch (error) {
+      setData((list) =>
+        list.map((item) => (item.id === member.id ? before : item)),
+      );
+      setMessage("");
+      alertError((error as Error).message);
+    }
+  };
+
+  const [listError, setListError] = useState("");
+  const alertError = (text: string) => setListError(text);
+
   const handleSave = async () => {
     if (!editing) return;
     const original = data.find((member) => member.id === editing.id);
@@ -174,8 +208,8 @@ export default function AdminMembersPage() {
       original.role !== editing.role &&
       !confirmAction(
         editing.role === "admin"
-          ? `${editing.name} 님을 임원(관리자)으로 지정할까요? 관리자 화면의 모든 기능을 쓸 수 있게 돼요.`
-          : `${editing.name} 님의 임원(관리자) 권한을 해제할까요?`,
+          ? `${editing.name} 님에게 관리자 권한을 줄까요? 관리자 화면의 모든 기능을 쓸 수 있게 돼요.`
+          : `${editing.name} 님의 관리자 권한을 해제할까요?`,
       )
     ) {
       return;
@@ -192,7 +226,7 @@ export default function AdminMembersPage() {
       salvation_date: editing.salvation_date || null,
       role: editing.role,
       department_id: editing.department_id || null,
-      grade_id: editing.grade_id || null,
+      grade_ids: editing.grade_ids,
     };
 
     setIsSaving(true);
@@ -277,6 +311,14 @@ export default function AdminMembersPage() {
           ))}
         </div>
         <Notice>{message}</Notice>
+        <Notice tone="error">{listError}</Notice>
+        {data.length > 0 && (
+          <p className="text-xs text-color_text_highlight">
+            부서 배지를 누르면 부서를, &lsquo;+ 직분&rsquo;을 누르면 부서·등급
+            메뉴에서 만든 직분(예: 임원, 총무)을 바로 달 수 있어요. 배지의 ✕로
+            뺄 수 있어요.
+          </p>
+        )}
       </div>
 
       <AdminListState
@@ -323,8 +365,8 @@ export default function AdminMembersPage() {
                         </span>
                       )}
                       {member.role === "admin" && (
-                        <Chip color="primary" size="sm" variant="flat">
-                          임원
+                        <Chip color="warning" size="sm" variant="dot">
+                          관리자
                         </Chip>
                       )}
                     </div>
@@ -333,13 +375,101 @@ export default function AdminMembersPage() {
                     </span>
                   </td>
                   <td className="px-3 py-2">
-                    <div className="flex flex-col">
-                      <span>
-                        {getDepartmentName(member.department_id) || "-"}
-                      </span>
-                      <span className="text-xs text-gray-400">
-                        {getGradeName(member.grade_id)}
-                      </span>
+                    <div className="flex max-w-[280px] flex-wrap items-center gap-1">
+                      <Dropdown>
+                        <DropdownTrigger>
+                          <button
+                            className={
+                              member.department_id
+                                ? `rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                    DEPARTMENT_COLOR_CLASS[
+                                      departments.data.find(
+                                        (row) =>
+                                          row.id === member.department_id,
+                                      )?.color ?? "sky"
+                                    ]
+                                  }`
+                                : "rounded-full border border-dashed border-gray-300 px-2.5 py-0.5 text-xs text-gray-400 dark:border-slate-600"
+                            }
+                            type="button"
+                          >
+                            {getDepartmentName(member.department_id) ||
+                              "+ 부서"}
+                          </button>
+                        </DropdownTrigger>
+                        <DropdownMenu
+                          disallowEmptySelection
+                          aria-label={`${member.name} 부서`}
+                          selectedKeys={[member.department_id ?? "none"]}
+                          selectionMode="single"
+                          onAction={(key) =>
+                            quickSave(member, {
+                              department_id:
+                                key === "none" ? null : String(key),
+                            })
+                          }
+                        >
+                          {[
+                            { id: "none", name: "부서 없음", emoji: "" },
+                            ...departments.data,
+                          ].map((row) => (
+                            <DropdownItem key={row.id}>
+                              {`${row.emoji} ${row.name}`.trim()}
+                            </DropdownItem>
+                          ))}
+                        </DropdownMenu>
+                      </Dropdown>
+                      {member.grade_ids.map((gradeId) => (
+                        <Chip
+                          key={gradeId}
+                          color="primary"
+                          size="sm"
+                          variant="flat"
+                          onClose={() =>
+                            quickSave(member, {
+                              grade_ids: member.grade_ids.filter(
+                                (id) => id !== gradeId,
+                              ),
+                            })
+                          }
+                        >
+                          {getGradeName(gradeId) || "?"}
+                        </Chip>
+                      ))}
+                      {grades.data.length > 0 && (
+                        <Dropdown closeOnSelect={false}>
+                          <DropdownTrigger>
+                            <button
+                              className="rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-xs text-gray-400 dark:border-slate-600"
+                              type="button"
+                            >
+                              + 직분
+                            </button>
+                          </DropdownTrigger>
+                          <DropdownMenu
+                            aria-label={`${member.name} 등급`}
+                            selectedKeys={member.grade_ids}
+                            selectionMode="multiple"
+                            onAction={(key) => {
+                              const id = String(key);
+
+                              quickSave(member, {
+                                grade_ids: member.grade_ids.includes(id)
+                                  ? member.grade_ids.filter(
+                                      (item) => item !== id,
+                                    )
+                                  : [...member.grade_ids, id],
+                              });
+                            }}
+                          >
+                            {grades.data.map((row) => (
+                              <DropdownItem key={row.id}>
+                                {row.name}
+                              </DropdownItem>
+                            ))}
+                          </DropdownMenu>
+                        </Dropdown>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-2">{member.phone || "-"}</td>
@@ -418,22 +548,21 @@ export default function AdminMembersPage() {
                         ? undefined
                         : "부서·등급 메뉴에서 등급을 먼저 만들어요."
                     }
-                    label="등급"
-                    selectedKeys={[editing.grade_id ?? "none"]}
-                    onChange={(event) =>
+                    label="직분 · 등급 (여러 개)"
+                    selectedKeys={editing.grade_ids}
+                    selectionMode="multiple"
+                    onSelectionChange={(keys) =>
                       update({
-                        grade_id:
-                          !event.target.value || event.target.value === "none"
-                            ? null
-                            : event.target.value,
+                        grade_ids:
+                          keys === "all"
+                            ? grades.data.map((row) => row.id)
+                            : Array.from(keys).map(String),
                       })
                     }
                   >
-                    {[{ id: "none", name: "등급 없음" }, ...grades.data].map(
-                      (row) => (
-                        <SelectItem key={row.id}>{row.name}</SelectItem>
-                      ),
-                    )}
+                    {grades.data.map((row) => (
+                      <SelectItem key={row.id}>{row.name}</SelectItem>
+                    ))}
                   </Select>
                 </div>
                 <Input
@@ -533,7 +662,7 @@ export default function AdminMembersPage() {
                       update({ role: isAdmin ? "admin" : "member" })
                     }
                   >
-                    임원 (관리자 화면 사용)
+                    관리자 권한 (관리자 화면 사용)
                   </Switch>
                 </div>
                 <Notice tone="error">{saveError}</Notice>

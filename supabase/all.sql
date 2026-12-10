@@ -902,6 +902,64 @@ alter table public.carpool_plans
   add column if not exists attendance_session_id uuid
     references public.attendance_sessions (id) on delete set null;
 
+-- 8. 등급(직분) 배지: 한 사람에게 여러 개 달 수 있다 ------------------------------
+-- grade_id(하나)는 예전 칸이라 남겨 두고, 이제 grade_ids(여러 개)를 쓴다.
+alter table public.member_profiles
+  add column if not exists grade_ids uuid[] not null default '{}';
+
+update public.member_profiles
+   set grade_ids = array[grade_id]
+ where grade_id is not null and not (grade_id = any(grade_ids));
+
+create or replace function public.guard_member_assignment()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  if (new.department_id is distinct from old.department_id
+      or new.grade_id is distinct from old.grade_id
+      or new.grade_ids is distinct from old.grade_ids)
+     and auth.uid() is not null
+     and not public.is_admin() then
+    raise exception '부서와 등급은 관리자만 바꿀 수 있어요.';
+  end if;
+  return new;
+end;
+$$;
+
+-- 등급을 지우면 회원 배지에서도 뺀다.
+create or replace function public.remove_deleted_grade()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  update public.member_profiles
+     set grade_ids = array_remove(grade_ids, old.id)
+   where old.id = any(grade_ids);
+  return old;
+end;
+$$;
+revoke execute on function public.remove_deleted_grade() from public, anon, authenticated;
+
+drop trigger if exists remove_deleted_grade on public.member_grades;
+create trigger remove_deleted_grade
+  after delete on public.member_grades
+  for each row execute function public.remove_deleted_grade();
+
+-- 회원별 등급 배지 (관리자만)
+create or replace function public.admin_member_badges()
+returns table (id uuid, grade_ids uuid[])
+language sql
+stable
+security definer set search_path = public
+as $$
+  select p.id, p.grade_ids from public.member_profiles p where public.is_admin();
+$$;
+revoke all on function public.admin_member_badges() from public, anon;
+grant execute on function public.admin_member_badges() to authenticated;
+
 
 -- ════════════════════════════════════════
 -- members_only.sql
