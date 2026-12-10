@@ -6,6 +6,7 @@ import clsx from "clsx";
 import {
   ArrowUturnLeftIcon,
   ArrowUturnRightIcon,
+  BookOpenIcon,
   ChevronLeftIcon,
   DocumentPlusIcon,
   ShareIcon,
@@ -24,6 +25,7 @@ import NotePageCanvas, {
   EditorTool,
   PenSetting,
 } from "@/components/notes/NotePageCanvas";
+import NoteBiblePanel from "@/components/notes/NoteBiblePanel";
 import NoteShareModal, { ShareValue } from "@/components/notes/NoteShareModal";
 import { BACKGROUND_LABEL, makeThumbnail } from "@/components/notes/noteRender";
 
@@ -45,6 +47,7 @@ const HIGHLIGHT_COLOR_LIST = [
 const PEN_WIDTH_LIST = [3, 5, 9];
 const HIGHLIGHT_WIDTH_LIST = [18, 28, 40];
 const MAX_PAGES = 200;
+const BIBLE_OPEN_KEY = "chuncheon-note-bible-open";
 
 type HistoryItem =
   | { kind: "add"; page: number; index: number; stroke: NoteStroke }
@@ -93,6 +96,11 @@ export default function NoteEditor({ note }: { note: Note }) {
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isBackgroundOpen, setIsBackgroundOpen] = useState(false);
 
+  const [isBibleOpen, setIsBibleOpen] = useState(false);
+  const [isBibleExpanded, setIsBibleExpanded] = useState(false);
+  const [isWide, setIsWide] = useState(false);
+  const [toolbarHeight, setToolbarHeight] = useState(0);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<NotePage[]>(note.pages);
   const latestRef = useRef({ title, background, pages });
   const penSeenRef = useRef(false);
@@ -107,6 +115,37 @@ export default function NoteEditor({ note }: { note: Note }) {
       canUndo: undoRef.current.length > 0,
       canRedo: redoRef.current.length > 0,
     });
+
+  // ───── 성경 나란히 보기 ─────
+  // 넓은 화면(아이패드 가로 · PC)은 옆에, 좁은 화면(아이패드 세로 · 휴대폰)은 아래에 띄운다.
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 900px)");
+    const sync = () => setIsWide(query.matches);
+
+    sync();
+    setIsBibleOpen(localStorage.getItem(BIBLE_OPEN_KEY) === "1");
+    query.addEventListener("change", sync);
+
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    const element = toolbarRef.current;
+
+    if (!element) return;
+    const observer = new ResizeObserver(() =>
+      setToolbarHeight(element.offsetHeight),
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
+
+  const toggleBible = (open: boolean) => {
+    setIsBibleOpen(open);
+    localStorage.setItem(BIBLE_OPEN_KEY, open ? "1" : "0");
+  };
 
   // ───── 저장 ─────
   const save = useCallback(async () => {
@@ -406,7 +445,10 @@ export default function NoteEditor({ note }: { note: Note }) {
       </header>
 
       {/* 도구 모음 (스크롤해도 위에 붙어 있음) */}
-      <div className="sticky top-0 z-30 -mx-4 border-b border-default-100 bg-white/95 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-black/90 md:-mx-8 md:px-8 lg:-mx-10 lg:px-10">
+      <div
+        ref={toolbarRef}
+        className="sticky top-0 z-30 -mx-4 border-b border-default-100 bg-white/95 px-4 py-2 backdrop-blur dark:border-slate-800 dark:bg-black/90 md:-mx-8 md:px-8 lg:-mx-10 lg:px-10"
+      >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <div className="flex rounded-full bg-default-100 p-0.5">
             {(
@@ -500,6 +542,19 @@ export default function NoteEditor({ note }: { note: Note }) {
 
           <div className="ml-auto flex items-center gap-1">
             <button
+              className={clsx(
+                "mr-1 flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold",
+                isBibleOpen
+                  ? "bg-[#005197] text-white"
+                  : "bg-default-100 text-default-600",
+              )}
+              type="button"
+              onClick={() => toggleBible(!isBibleOpen)}
+            >
+              <BookOpenIcon className="size-4" />
+              성경
+            </button>
+            <button
               aria-label="실행 취소"
               className="rounded-full p-1.5 disabled:opacity-30"
               disabled={!history.canUndo}
@@ -569,44 +624,62 @@ export default function NoteEditor({ note }: { note: Note }) {
         </div>
       </div>
 
-      {/* 페이지들 */}
-      <div className="mx-auto mt-4 flex max-w-3xl flex-col gap-6">
-        {pages.map((page, index) => (
-          <div key={index}>
-            <NotePageCanvas
-              editable
-              background={background}
-              page={page}
-              pageIndex={index}
-              setting={setting}
-              onErase={handleErase}
-              onPenDetected={handlePenDetected}
-              onStrokeAdd={handleStrokeAdd}
-            />
-            <div className="mt-1 flex items-center justify-between px-1 text-xs text-default-400">
-              <span>
-                {index + 1} / {pages.length}
-              </span>
-              {pages.length > 1 && (
-                <button
-                  className="flex items-center gap-1 hover:text-color_error"
-                  type="button"
-                  onClick={() => deletePage(index)}
-                >
-                  <TrashIcon className="size-3.5" />쪽 지우기
-                </button>
-              )}
+      <div
+        className={clsx(
+          "mt-4 flex items-start gap-4",
+          isBibleOpen &&
+            !isWide &&
+            (isBibleExpanded ? "pb-[70dvh]" : "pb-[45dvh]"),
+        )}
+      >
+        {/* 페이지들 */}
+        <div className="mx-auto flex min-w-0 max-w-3xl flex-1 flex-col gap-6">
+          {pages.map((page, index) => (
+            <div key={index}>
+              <NotePageCanvas
+                editable
+                background={background}
+                page={page}
+                pageIndex={index}
+                setting={setting}
+                onErase={handleErase}
+                onPenDetected={handlePenDetected}
+                onStrokeAdd={handleStrokeAdd}
+              />
+              <div className="mt-1 flex items-center justify-between px-1 text-xs text-default-400">
+                <span>
+                  {index + 1} / {pages.length}
+                </span>
+                {pages.length > 1 && (
+                  <button
+                    className="flex items-center gap-1 hover:text-color_error"
+                    type="button"
+                    onClick={() => deletePage(index)}
+                  >
+                    <TrashIcon className="size-3.5" />쪽 지우기
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-        {pages.length < MAX_PAGES && (
-          <button
-            className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-default-200 py-6 text-sm text-default-500"
-            type="button"
-            onClick={addPage}
-          >
-            <DocumentPlusIcon className="size-5" />새 쪽 추가
-          </button>
+          ))}
+          {pages.length < MAX_PAGES && (
+            <button
+              className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-default-200 py-6 text-sm text-default-500"
+              type="button"
+              onClick={addPage}
+            >
+              <DocumentPlusIcon className="size-5" />새 쪽 추가
+            </button>
+          )}
+        </div>
+        {isBibleOpen && (
+          <NoteBiblePanel
+            expanded={isBibleExpanded}
+            mode={isWide ? "side" : "bottom"}
+            stickyTop={toolbarHeight}
+            onClose={() => toggleBible(false)}
+            onToggleExpanded={() => setIsBibleExpanded((prev) => !prev)}
+          />
         )}
       </div>
 
