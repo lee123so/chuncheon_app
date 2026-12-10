@@ -7,6 +7,11 @@ export const ADMIN_MENU_LIST = [
     description: "가입 정보를 보고 부서·등급을 정하고 임원을 지정해요.",
   },
   {
+    href: "/admin/newcomers",
+    label: "새가족",
+    description: "새로 온 분을 등록하고 담당자·연락 기록으로 정착을 챙겨요.",
+  },
+  {
     href: "/admin/organization",
     label: "부서·등급",
     description: "해마다 바뀌는 부서 이름과 회원 등급을 정해요.",

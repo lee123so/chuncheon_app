@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Card, CardBody, Spinner } from "@heroui/react";
-import { ChevronLeftIcon, HeartIcon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+  ChatBubbleOvalLeftIcon,
+  ChevronLeftIcon,
+  HeartIcon,
+  PlusIcon,
+} from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolidIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 
@@ -16,6 +21,8 @@ import {
   isPrayerConnected,
   togglePrayApi,
 } from "@/apis/prayerApi";
+import { fetchCommentCountMapApi } from "@/apis/commentApi";
+import { CommentSection } from "@/components/common/PostReactions";
 
 export default function PrayerPage() {
   const [prayerList, setPrayerList] = useState<PrayerRequest[]>([]);
@@ -23,12 +30,15 @@ export default function PrayerPage() {
   const [pendingId, setPendingId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [commentCountMap, setCommentCountMap] = useState<Record<string, number>>({});
+  const [openCommentId, setOpenCommentId] = useState("");
 
   useEffect(() => {
     const handleLoad = async () => {
       try {
         setPrayedIdList(getPrayedIdList());
         setPrayerList(await fetchPrayerListApi());
+        fetchCommentCountMapApi("prayer").then(setCommentCountMap).catch(() => {});
       } catch (error) {
         setErrorMessage((error as Error).message);
       } finally {
@@ -115,6 +125,8 @@ export default function PrayerPage() {
       <ul className="mt-4 flex flex-col gap-3">
         {prayerList.map((prayer) => {
           const hasPrayed = prayedIdList.includes(prayer.id);
+          const commentCount = commentCountMap[prayer.id] ?? 0;
+          const isCommentOpen = openCommentId === prayer.id;
 
           return (
             <li key={prayer.id}>
@@ -127,29 +139,52 @@ export default function PrayerPage() {
                     <p className="text-xs text-default-500">
                       {getDisplayAuthor(prayer)} · {getRelativeTime(prayer.createdAt)}
                     </p>
-                    <Button
-                      aria-pressed={hasPrayed}
-                      className={clsx(
-                        "font-semibold",
-                        hasPrayed ? "text-white" : "text-[#005197] dark:text-blue-300"
-                      )}
-                      color="primary"
-                      isLoading={pendingId === prayer.id}
-                      radius="full"
-                      size="sm"
-                      startContent={
-                        pendingId === prayer.id ? null : hasPrayed ? (
-                          <HeartSolidIcon className="size-4" />
-                        ) : (
-                          <HeartIcon className="size-4" />
-                        )
-                      }
-                      variant={hasPrayed ? "solid" : "flat"}
-                      onPress={() => handlePray(prayer)}
-                    >
-                      함께 기도해요 {prayer.prayCount > 0 && prayer.prayCount}
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        aria-expanded={isCommentOpen}
+                        radius="full"
+                        size="sm"
+                        startContent={<ChatBubbleOvalLeftIcon className="size-4" />}
+                        variant="light"
+                        onPress={() => setOpenCommentId(isCommentOpen ? "" : prayer.id)}
+                      >
+                        댓글 {commentCount > 0 && commentCount}
+                      </Button>
+                      <Button
+                        aria-pressed={hasPrayed}
+                        className={clsx(
+                          "font-semibold",
+                          hasPrayed ? "text-white" : "text-[#005197] dark:text-blue-300"
+                        )}
+                        color="primary"
+                        isLoading={pendingId === prayer.id}
+                        radius="full"
+                        size="sm"
+                        startContent={
+                          pendingId === prayer.id ? null : hasPrayed ? (
+                            <HeartSolidIcon className="size-4" />
+                          ) : (
+                            <HeartIcon className="size-4" />
+                          )
+                        }
+                        variant={hasPrayed ? "solid" : "flat"}
+                        onPress={() => handlePray(prayer)}
+                      >
+                        함께 기도해요 {prayer.prayCount > 0 && prayer.prayCount}
+                      </Button>
+                    </div>
                   </div>
+                  {isCommentOpen && (
+                    <div className="border-t border-default-200 pt-3">
+                      <CommentSection
+                        targetId={prayer.id}
+                        targetType="prayer"
+                        onCountChange={(count) =>
+                          setCommentCountMap((countMap) => ({ ...countMap, [prayer.id]: count }))
+                        }
+                      />
+                    </div>
+                  )}
                 </CardBody>
               </Card>
             </li>

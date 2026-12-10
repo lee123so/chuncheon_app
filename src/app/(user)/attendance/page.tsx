@@ -10,7 +10,11 @@ import {
   Progress,
   Spinner,
 } from "@heroui/react";
-import { CheckCircleIcon, XCircleIcon } from "@heroicons/react/24/outline";
+import {
+  CheckCircleIcon,
+  QrCodeIcon,
+  XCircleIcon,
+} from "@heroicons/react/24/outline";
 
 import {
   MyAttendance,
@@ -109,18 +113,54 @@ export default function AttendancePage() {
                     <p className="text-xl font-bold text-gray-800 dark:text-gray-50">
                       {todaySession.title}
                     </p>
-                    <Button
-                      className="w-full max-w-xs"
-                      color={attendance?.isTodayChecked ? "success" : "primary"}
-                      isDisabled={attendance?.isTodayChecked}
-                      isLoading={isChecking}
-                      radius="full"
-                      onPress={handleCheckIn}
-                    >
-                      {attendance?.isTodayChecked
-                        ? "출석 완료"
-                        : "출석 체크하기"}
-                    </Button>
+                    {attendance?.isTodayChecked ? (
+                      <Button
+                        isDisabled
+                        className="w-full max-w-xs"
+                        color="success"
+                        radius="full"
+                      >
+                        출석 완료
+                      </Button>
+                    ) : todaySession.qrOnly ? (
+                      <>
+                        <Button
+                          as={Link}
+                          className="w-full max-w-xs"
+                          color="primary"
+                          href="/attendance/check"
+                          radius="full"
+                          startContent={<QrCodeIcon className="size-5" />}
+                        >
+                          QR 찍고 출석하기
+                        </Button>
+                        <p className="text-xs text-gray-400">
+                          이 모임은 현장의 QR 로만 출석할 수 있어요.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          className="w-full max-w-xs"
+                          color="primary"
+                          isLoading={isChecking}
+                          radius="full"
+                          onPress={handleCheckIn}
+                        >
+                          출석 체크하기
+                        </Button>
+                        <Button
+                          as={Link}
+                          className="w-full max-w-xs"
+                          href="/attendance/check"
+                          radius="full"
+                          startContent={<QrCodeIcon className="size-5" />}
+                          variant="flat"
+                        >
+                          QR 스캔
+                        </Button>
+                      </>
+                    )}
                   </>
                 ) : (
                   <>
@@ -130,6 +170,16 @@ export default function AttendancePage() {
                     <p className="text-base font-semibold text-gray-500">
                       오늘은 출석 받는 모임이 없어요.
                     </p>
+                    <Button
+                      as={Link}
+                      href="/attendance/check"
+                      radius="full"
+                      size="sm"
+                      startContent={<QrCodeIcon className="size-4" />}
+                      variant="flat"
+                    >
+                      QR 스캔
+                    </Button>
                   </>
                 )}
                 {errorMessage && (

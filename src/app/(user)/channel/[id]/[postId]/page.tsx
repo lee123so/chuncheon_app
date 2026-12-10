@@ -10,6 +10,7 @@ import { fetchChannelPostApi } from "@/apis/channelApi";
 import { getRelativeTime } from "@/apis/boardApi";
 import { useChannelList } from "@/apis/departmentApi";
 import { ChannelPost } from "@/data/channel";
+import { CommentSection, LikeButton } from "@/components/common/PostReactions";
 
 export default function ChannelPostPage() {
   const { id, postId } = useParams<{ id: string; postId: string }>();
@@ -75,6 +76,11 @@ export default function ChannelPostPage() {
           <p className="whitespace-pre-line text-sm leading-relaxed">
             {post.content}
           </p>
+          <div>
+            <LikeButton targetId={post.id} targetType="channel" />
+          </div>
+          <hr className="border-default-200" />
+          <CommentSection targetId={post.id} targetType="channel" />
         </article>
       )}
     </div>

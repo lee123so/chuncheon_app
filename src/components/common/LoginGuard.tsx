@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { Fragment, ReactNode, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Spinner } from "@heroui/react";
 
@@ -9,6 +9,53 @@ import {
   isSupabaseConnected,
   onSessionChange,
 } from "@/apis/supabaseAuth";
+import { DATA_CACHE_EVENT, installDataCache } from "@/lib/dataCache";
+
+// 탭을 옮길 때 이전에 받은 내용을 바로 보여 주도록 fetch 캐시를 켠다.
+installDataCache();
+
+/** 화면에 들어온 뒤 이 시간 안에 새 내용이 오면 화면을 새로 그린다. */
+const REFRESH_WINDOW_MS = 6_000;
+
+/**
+ * 캐시로 먼저 보여 준 화면에 새 내용이 도착하면 화면을 한 번 새로 그린다.
+ * 단, 사람이 이미 뭔가를 만지거나(입력·탭·스크롤) 창을 띄워 둔 상태면 건드리지 않는다.
+ * (그 경우 새 내용은 다음에 들어올 때 보인다)
+ */
+const useFreshDataKey = (pathname: string) => {
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const enteredAt = Date.now();
+    let touched = false;
+    const markTouched = () => {
+      // 화면에 들어온 직후의 이벤트(탭 버튼을 누른 손가락)는 무시한다.
+      if (Date.now() - enteredAt > 300) touched = true;
+    };
+    const handleUpdate = () => {
+      if (touched) return;
+      if (Date.now() - enteredAt > REFRESH_WINDOW_MS) return;
+      if (window.scrollY > 80) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      setRefreshKey((key) => key + 1);
+    };
+    const events = ["pointerdown", "keydown", "input"] as const;
+
+    events.forEach((name) =>
+      window.addEventListener(name, markTouched, { capture: true }),
+    );
+    window.addEventListener(DATA_CACHE_EVENT, handleUpdate);
+
+    return () => {
+      events.forEach((name) =>
+        window.removeEventListener(name, markTouched, { capture: true }),
+      );
+      window.removeEventListener(DATA_CACHE_EVENT, handleUpdate);
+    };
+  }, [pathname]);
+
+  return refreshKey;
+};
 
 /** 로그인 없이 볼 수 있는 화면 (로그인 · 회원가입) */
 const isPublicPath = (pathname: string) => pathname.startsWith("/auth");
@@ -29,6 +76,7 @@ export default function LoginGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isPublic = isPublicPath(pathname);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const refreshKey = useFreshDataKey(pathname);
 
   useEffect(() => {
     const sync = () => setIsLoggedIn(Boolean(getSession()?.accessToken));
@@ -47,7 +95,9 @@ export default function LoginGuard({ children }: { children: ReactNode }) {
     router.replace(`/auth/login?next=${encodeURIComponent(next)}`);
   }, [isLocked, pathname, router]);
 
-  if (!isSupabaseConnected || isPublic) return <>{children}</>;
+  const page = <Fragment key={refreshKey}>{children}</Fragment>;
+
+  if (!isSupabaseConnected || isPublic) return page;
 
   if (!isLoggedIn) {
     return (
@@ -63,5 +113,5 @@ export default function LoginGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  return <>{children}</>;
+  return page;
 }
