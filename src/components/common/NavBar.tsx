@@ -7,6 +7,7 @@ import { MouseEvent } from "react";
 import {
   BookOpenIcon,
   MegaphoneIcon,
+  PencilSquareIcon,
   PhotoIcon,
 } from "@heroicons/react/24/outline";
 
@@ -47,6 +48,11 @@ const extraItems = [
     href: "/board",
     icon: <PhotoIcon className="size-6" />,
     label: "사진 게시판",
+  },
+  {
+    href: "/notes",
+    icon: <PencilSquareIcon className="size-6" />,
+    label: "필기 노트",
   },
 ];
 
