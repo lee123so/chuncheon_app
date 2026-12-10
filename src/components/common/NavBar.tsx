@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { MegaphoneIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import {
+  BookOpenIcon,
+  MegaphoneIcon,
+  PhotoIcon,
+} from "@heroicons/react/24/outline";
 
 import {
   BookIcon,
@@ -26,6 +30,11 @@ const navItems = [
 
 // 데스크톱 사이드바에만 추가로 보여 주는 메뉴
 const extraItems = [
+  {
+    href: "/bible/read",
+    icon: <BookOpenIcon className="size-6" />,
+    label: "성경 읽기",
+  },
   {
     href: "/notice",
     icon: <MegaphoneIcon className="size-6" />,
@@ -99,8 +108,15 @@ export default function BottomNav() {
           <span className="text-lg font-bold">춘천교회 청년회</span>
         </Link>
         <ul className="flex flex-col gap-1">
-          {[...navItems, ...extraItems].map((item, i) => {
-            const active = isActive(pathname, item.href);
+          {[...navItems, ...extraItems].map((item, i, all) => {
+            // /bible/read 에서는 "만나"가 아니라 "성경 읽기"만 켠다.
+            const active =
+              isActive(pathname, item.href) &&
+              !all.some(
+                (other) =>
+                  other.href.length > item.href.length &&
+                  isActive(pathname, other.href),
+              );
 
             return (
               <li
