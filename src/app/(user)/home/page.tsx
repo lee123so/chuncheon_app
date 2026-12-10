@@ -192,6 +192,22 @@ export default function MobileView() {
                 <RightArrowIcon />
               </span>
             </Link>
+            <Link
+              className="mt-2 flex items-center justify-between rounded-2xl bg-violet-50 px-4 py-3 dark:bg-slate-800"
+              href="/notes"
+            >
+              <div>
+                <p className="text-sm font-semibold text-violet-700 dark:text-violet-300">
+                  필기 노트
+                </p>
+                <p className="text-xs text-default-500">
+                  펜슬로 나만의 노트를 쓰고 원하는 사람과 나눠요.
+                </p>
+              </div>
+              <span className="text-gray-400">
+                <RightArrowIcon />
+              </span>
+            </Link>
           </Section>
           <Section>
             <div className="flex items-center justify-between pb-2">

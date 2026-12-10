@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { MegaphoneIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import {
+  MegaphoneIcon,
+  PencilSquareIcon,
+  PhotoIcon,
+} from "@heroicons/react/24/outline";
 
 import {
   BookIcon,
@@ -35,6 +39,11 @@ const extraItems = [
     href: "/board",
     icon: <PhotoIcon className="size-6" />,
     label: "사진 게시판",
+  },
+  {
+    href: "/notes",
+    icon: <PencilSquareIcon className="size-6" />,
+    label: "필기 노트",
   },
 ];
 
