@@ -332,10 +332,8 @@ export const fetchSalvationBirthdayListApi = async (
     `${SUPABASE_URL}/rest/v1/rpc/salvation_birthdays_of_month`,
     {
       method: "POST",
-      headers: {
-        ...getHeaders(),
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      },
+      // 로그인한 회원의 토큰으로 부른다. (비회원에게는 보여 주지 않는다)
+      headers: await getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ target_month: month }),
     },
   );
@@ -357,4 +355,83 @@ export const fetchSalvationBirthdayListApi = async (
       years: getYearsSince(salvationYear, year),
     };
   });
+};
+
+/** 내 정보 화면 · 홈 인사말에 쓰는 내 인적사항 */
+export type MyProfile = {
+  name: string;
+  gender: Gender | null;
+  /** 형제 / 자매 (성별을 모르면 빈 문자열) */
+  title: string;
+  /** 부서 id (departments.id, 부서 채널 id 와 같다). 배정 전이면 빈 문자열 */
+  departmentId: string;
+  /** 가입한 날 (ISO) */
+  joinedAt: string;
+};
+
+export const getMemberTitle = (gender: Gender | null | undefined) =>
+  gender === "male" ? "형제" : gender === "female" ? "자매" : "";
+
+/** 로그인한 회원 본인의 인적사항. 로그인하지 않았으면 null */
+export const fetchMyProfileApi = async (): Promise<MyProfile | null> => {
+  const session = getSession();
+
+  if (!session) return null;
+
+  if (!isMemberConnected) {
+    const member = getLocalMemberList().find(
+      (item) => item.email === session.email,
+    );
+
+    return {
+      name: member?.name ?? session.name,
+      gender: member?.gender ?? null,
+      title: getMemberTitle(member?.gender),
+      departmentId: "",
+      joinedAt: member?.createdAt ?? "",
+    };
+  }
+
+  const headers = await getAuthHeaders();
+  const userId = getSession()?.userId;
+
+  if (!userId) return null;
+
+  // department_id 는 관리자 화면에서 부서를 정해 줄 때 생기는 칸이다.
+  // 아직 그 칸이 없는 DB 에서도 동작하도록, 실패하면 기본 칸만 다시 읽는다.
+  const fetchRow = (columns: string) =>
+    fetch(
+      `${SUPABASE_URL}/rest/v1/member_profiles?select=${columns}&id=eq.${userId}`,
+      { headers, cache: "no-store" },
+    );
+
+  let response = await fetchRow("name,gender,created_at,department_id");
+
+  if (!response.ok) response = await fetchRow("name,gender,created_at");
+  if (!response.ok) throw new Error("내 정보를 불러오지 못했어요.");
+
+  const [row] = (await response.json()) as {
+    name: string;
+    gender: Gender | null;
+    created_at: string;
+    department_id?: string | null;
+  }[];
+
+  if (!row) {
+    return {
+      name: session.name,
+      gender: null,
+      title: "",
+      departmentId: "",
+      joinedAt: "",
+    };
+  }
+
+  return {
+    name: row.name || session.name,
+    gender: row.gender,
+    title: getMemberTitle(row.gender),
+    departmentId: row.department_id ?? "",
+    joinedAt: row.created_at,
+  };
 };

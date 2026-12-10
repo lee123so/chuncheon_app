@@ -20,7 +20,7 @@ const navItems = [
   { href: "/schedule", icon: <CalenderIcon />, label: "일정" },
   { href: "/carpool", icon: <CarIcon />, label: "차량" },
   { href: "/attendance", icon: <CheckIcon />, label: "출석" },
-  { href: "/bible", icon: <BookIcon />, label: "묵상" },
+  { href: "/bible", icon: <BookIcon />, label: "만나" },
   { href: "/profile", icon: <UserIcon />, label: "내정보" },
 ];
 

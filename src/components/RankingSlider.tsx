@@ -16,10 +16,10 @@ export default function RankSlider({ data }: any) {
             <RankIcon />
           </div>
           <p className="font-semibold flex items-center gap-2">
-            {`${data.name} ${data.sex === "male" ? "형제" : "자매"}`}
+            {`${data.name}${data.sex === "male" ? " 형제" : data.sex === "female" ? " 자매" : ""}`}
             <span className="text-small font-light text-color_ready">
               {" "}
-              묵상횟수:{data.count}번
+              만나 {data.count}회
             </span>
           </p>
         </div>

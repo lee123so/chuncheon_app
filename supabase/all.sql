@@ -1,6 +1,6 @@
 -- 춘천앱 Supabase 전체 설정 (자동 생성 파일: 직접 고치지 말고 각 파일을 고친 뒤 build-all.sh 실행)
 -- SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다. 여러 번 실행해도 괜찮습니다.
--- 순서: members board notices prayer channel carpool push roles
+-- 순서: members board notices prayer channel carpool push roles manna
 
 -- ════════════════════════════════════════
 -- members.sql
@@ -519,6 +519,109 @@ create policy "관리자 차량편성 지우기" on public.carpool_plans
 
 
 -- ════════════════════════════════════════
+-- manna.sql
+-- ════════════════════════════════════════
+-- 오늘의 만나 · 만나 랭킹
+-- members.sql 과 roles.sql(is_admin()) 을 먼저 실행한 뒤에 실행하세요. 여러 번 실행해도 괜찮습니다.
+--
+-- 여기서 만드는 것
+--   1. manna_entries   : 회원이 남긴 오늘의 만나. 한 사람이 하루(한국 시간)에 하나씩
+--   2. manna_ranking() : 만나를 남긴 날 수로 매긴 랭킹 (이름·성별·횟수·순위만 돌려줌)
+--   3. my_manna_stats(): 내 만나 횟수와 순위
+
+-- 1. 오늘의 만나 -------------------------------------------------------------
+
+create table if not exists public.manna_entries (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null default auth.uid()
+    references public.member_profiles (id) on delete cascade,
+  entry_date date not null default (now() at time zone 'Asia/Seoul')::date,
+  content text not null check (char_length(content) between 1 and 2000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (member_id, entry_date)
+);
+
+create index if not exists manna_entries_member_idx
+  on public.manna_entries (member_id, entry_date desc);
+
+alter table public.manna_entries enable row level security;
+
+-- 내용은 본인과 관리자만 읽는다. 랭킹은 아래 함수로 횟수만 공개한다.
+drop policy if exists "본인 만나 읽기" on public.manna_entries;
+create policy "본인 만나 읽기" on public.manna_entries
+  for select using (auth.uid() = member_id or public.is_admin());
+
+-- 오늘(한국 시간) 것만 쓰고 고칠 수 있다. 지난 날짜를 몰아서 채울 수 없게.
+drop policy if exists "본인 오늘 만나 쓰기" on public.manna_entries;
+create policy "본인 오늘 만나 쓰기" on public.manna_entries
+  for insert with check (
+    auth.uid() = member_id
+    and entry_date = (now() at time zone 'Asia/Seoul')::date
+  );
+
+drop policy if exists "본인 오늘 만나 고치기" on public.manna_entries;
+create policy "본인 오늘 만나 고치기" on public.manna_entries
+  for update
+  using (auth.uid() = member_id and entry_date = (now() at time zone 'Asia/Seoul')::date)
+  with check (auth.uid() = member_id and entry_date = (now() at time zone 'Asia/Seoul')::date);
+
+drop policy if exists "관리자 만나 지우기" on public.manna_entries;
+create policy "관리자 만나 지우기" on public.manna_entries
+  for delete using (auth.uid() = member_id or public.is_admin());
+
+grant select, insert, update, delete on public.manna_entries to authenticated;
+
+-- 2. 만나 랭킹 ---------------------------------------------------------------
+-- 만나를 남긴 날 수가 많은 순. 같으면 같은 순위.
+-- since 를 주면 그 날짜부터만 센다. (예: 이번 달 랭킹)
+
+create or replace function public.manna_ranking(limit_count integer default 10, since date default null)
+returns table (member_id uuid, name text, gender text, count bigint, rank bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p.id, p.name, p.gender, c.cnt,
+         rank() over (order by c.cnt desc)
+  from (
+    select e.member_id, count(*) as cnt, max(e.updated_at) as last_at
+    from public.manna_entries e
+    where since is null or e.entry_date >= since
+    group by e.member_id
+  ) c
+  join public.member_profiles p on p.id = c.member_id
+  order by c.cnt desc, c.last_at asc
+  limit greatest(1, least(coalesce(limit_count, 10), 100));
+$$;
+
+grant execute on function public.manna_ranking(integer, date) to anon, authenticated;
+
+-- 3. 내 만나 횟수 · 순위 -------------------------------------------------------
+
+create or replace function public.my_manna_stats()
+returns table (count bigint, rank bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with counts as (
+    select e.member_id, count(*) as cnt
+    from public.manna_entries e
+    group by e.member_id
+  ), ranked as (
+    select member_id, cnt, rank() over (order by cnt desc) as rnk from counts
+  )
+  select coalesce((select cnt from ranked where member_id = auth.uid()), 0),
+         (select rnk from ranked where member_id = auth.uid());
+$$;
+
+grant execute on function public.my_manna_stats() to authenticated;
+
+
+-- ════════════════════════════════════════
 -- admin.sql
 -- ════════════════════════════════════════
 -- 관리자 화면용 테이블 · 정책 · 함수
@@ -798,4 +901,76 @@ grant execute on function public.admin_members() to authenticated;
 alter table public.carpool_plans
   add column if not exists attendance_session_id uuid
     references public.attendance_sessions (id) on delete set null;
+
+
+-- ════════════════════════════════════════
+-- members_only.sql
+-- ════════════════════════════════════════
+-- 회원 전용으로 잠그기 (members_only.sql)
+--
+-- 앱 화면은 로그인한 회원만 볼 수 있게 바뀌었습니다. (LoginGuard)
+-- 하지만 화면만 가리면 익명 키(anon)로 Supabase 에 직접 물어볼 때 글이 그대로 보이므로,
+-- DB 에서도 "로그인한 회원만 읽기"로 바꿉니다.
+--
+-- - 공지, 일정, 사진 앨범/사진, 기도부탁, 부서 채널 글, 게시된 차량편성: 로그인한 회원만 읽기
+-- - 구원생월자, 만나 랭킹, 기도해요 버튼 함수: 로그인한 회원만 부르기
+-- - 부서 목록(departments)은 이름뿐이라 그대로 둡니다.
+-- - 쓰기 · 수정 · 삭제 규칙은 roles.sql 그대로입니다.
+--
+-- all.sql 맨 끝(admin.sql 다음)에 붙어서 돌아가므로, all.sql 을 다시 실행해도 잠금이 유지됩니다.
+-- 여러 번 실행해도 괜찮습니다.
+
+-- 1. 공지사항
+drop policy if exists "누구나 공지 읽기" on public.notices;
+drop policy if exists "회원 공지 읽기" on public.notices;
+create policy "회원 공지 읽기" on public.notices
+  for select using (auth.uid() is not null);
+
+-- 2. 일정
+drop policy if exists "누구나 일정 읽기" on public.schedule_events;
+drop policy if exists "회원 일정 읽기" on public.schedule_events;
+create policy "회원 일정 읽기" on public.schedule_events
+  for select using (auth.uid() is not null);
+
+-- 3. 사진 앨범 · 사진
+drop policy if exists "누구나 앨범 읽기" on public.photo_albums;
+drop policy if exists "회원 앨범 읽기" on public.photo_albums;
+create policy "회원 앨범 읽기" on public.photo_albums
+  for select using (auth.uid() is not null);
+
+drop policy if exists "누구나 게시글 읽기" on public.photo_posts;
+drop policy if exists "회원 게시글 읽기" on public.photo_posts;
+create policy "회원 게시글 읽기" on public.photo_posts
+  for select using (auth.uid() is not null);
+
+-- 4. 기도부탁
+drop policy if exists "누구나 기도부탁 읽기" on public.prayer_requests;
+drop policy if exists "회원 기도부탁 읽기" on public.prayer_requests;
+create policy "회원 기도부탁 읽기" on public.prayer_requests
+  for select using (auth.uid() is not null);
+
+-- 5. 부서 채널 글
+drop policy if exists "누구나 채널 글 읽기" on public.channel_posts;
+drop policy if exists "회원 채널 글 읽기" on public.channel_posts;
+create policy "회원 채널 글 읽기" on public.channel_posts
+  for select using (auth.uid() is not null);
+
+-- 6. 차량편성: 게시된 편성은 회원만, 관리자는 전부
+drop policy if exists "게시된 차량편성 읽기" on public.carpool_plans;
+create policy "게시된 차량편성 읽기" on public.carpool_plans
+  for select using ((is_published and auth.uid() is not null) or public.is_admin());
+
+-- 7. 이름이 보이는 함수는 로그인한 회원만 부르기
+--    (PostgreSQL 은 함수 실행 권한을 기본으로 모두에게 주므로 public 에서도 뺍니다)
+revoke execute on function public.salvation_birthdays_of_month(integer) from public, anon;
+grant execute on function public.salvation_birthdays_of_month(integer) to authenticated;
+
+revoke execute on function public.manna_ranking(integer, date) from public, anon;
+grant execute on function public.manna_ranking(integer, date) to authenticated;
+
+revoke execute on function public.my_manna_stats() from public, anon;
+grant execute on function public.my_manna_stats() to authenticated;
+
+revoke execute on function public.pray_for_request(uuid, integer) from public, anon;
+grant execute on function public.pray_for_request(uuid, integer) to authenticated;
 

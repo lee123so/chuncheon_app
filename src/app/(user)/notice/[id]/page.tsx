@@ -17,6 +17,7 @@ export default function NoticeDetailPage() {
   useEffect(() => {
     fetchNoticeApi(id)
       .then(setNotice)
+      .catch(() => setNotice(null))
       .finally(() => setIsLoading(false));
   }, [id]);
 
