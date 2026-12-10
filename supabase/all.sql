@@ -1,6 +1,6 @@
 -- 춘천앱 Supabase 전체 설정 (자동 생성 파일: 직접 고치지 말고 각 파일을 고친 뒤 build-all.sh 실행)
 -- SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다. 여러 번 실행해도 괜찮습니다.
--- 순서: members board notices prayer channel carpool push roles manna
+-- 순서: members board notices prayer channel carpool push roles manna comments
 
 -- ════════════════════════════════════════
 -- members.sql
@@ -622,6 +622,125 @@ grant execute on function public.my_manna_stats() to authenticated;
 
 
 -- ════════════════════════════════════════
+-- comments.sql
+-- ════════════════════════════════════════
+-- 댓글 · 좋아요 (comments.sql)
+--
+-- 사진(photo), 기도부탁(prayer), 부서 채널 글(channel)에 댓글과 좋아요를 답니다.
+-- 한 테이블에 target_type + target_id 로 어떤 글에 단 것인지 기록합니다.
+--
+-- - 읽기: 로그인한 회원만
+-- - 댓글 쓰기: 로그인한 회원 (이름은 회원 정보의 이름으로 자동 저장)
+-- - 댓글 지우기: 본인 또는 관리자
+-- - 좋아요: 회원 한 명이 글 하나에 한 번, 본인만 취소
+-- - 글이 지워지면 그 글의 댓글·좋아요도 같이 지워집니다.
+--
+-- members.sql, board.sql, prayer.sql, channel.sql, roles.sql(is_admin) 다음에 실행하세요.
+-- 여러 번 실행해도 괜찮습니다.
+
+-- 1. 댓글
+create table if not exists public.post_comments (
+  id uuid primary key default gen_random_uuid(),
+  target_type text not null check (target_type in ('photo', 'prayer', 'channel')),
+  target_id uuid not null,
+  content text not null check (char_length(content) between 1 and 500),
+  author text not null default '' check (char_length(author) <= 20),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists post_comments_target_idx
+  on public.post_comments (target_type, target_id, created_at);
+
+alter table public.post_comments enable row level security;
+
+drop policy if exists "회원 댓글 읽기" on public.post_comments;
+create policy "회원 댓글 읽기" on public.post_comments
+  for select using (auth.uid() is not null);
+drop policy if exists "회원 댓글 쓰기" on public.post_comments;
+create policy "회원 댓글 쓰기" on public.post_comments
+  for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "본인·관리자 댓글 지우기" on public.post_comments;
+create policy "본인·관리자 댓글 지우기" on public.post_comments
+  for delete using (user_id = auth.uid() or public.is_admin());
+
+-- 댓글 이름은 앱이 보낸 값 대신 회원 정보의 이름으로 채운다. (다른 사람 이름으로 못 쓰게)
+create or replace function public.fill_comment_author()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  new.user_id := auth.uid();
+  new.author := coalesce(
+    (select left(name, 20) from public.member_profiles where id = auth.uid()),
+    nullif(left(new.author, 20), ''),
+    '회원'
+  );
+  return new;
+end;
+$$;
+
+drop trigger if exists post_comments_fill_author on public.post_comments;
+create trigger post_comments_fill_author
+  before insert on public.post_comments
+  for each row execute function public.fill_comment_author();
+
+-- 2. 좋아요
+create table if not exists public.post_likes (
+  target_type text not null check (target_type in ('photo', 'prayer', 'channel')),
+  target_id uuid not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (target_type, target_id, user_id)
+);
+
+alter table public.post_likes enable row level security;
+
+drop policy if exists "회원 좋아요 읽기" on public.post_likes;
+create policy "회원 좋아요 읽기" on public.post_likes
+  for select using (auth.uid() is not null);
+drop policy if exists "회원 좋아요 누르기" on public.post_likes;
+create policy "회원 좋아요 누르기" on public.post_likes
+  for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "본인 좋아요 취소" on public.post_likes;
+create policy "본인 좋아요 취소" on public.post_likes
+  for delete using (user_id = auth.uid());
+
+-- 3. 글이 지워지면 댓글·좋아요도 지우기
+create or replace function public.delete_post_reactions()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.post_comments
+   where target_type = tg_argv[0] and target_id = old.id;
+  delete from public.post_likes
+   where target_type = tg_argv[0] and target_id = old.id;
+  return old;
+end;
+$$;
+
+drop trigger if exists photo_posts_delete_reactions on public.photo_posts;
+create trigger photo_posts_delete_reactions
+  after delete on public.photo_posts
+  for each row execute function public.delete_post_reactions('photo');
+
+drop trigger if exists prayer_requests_delete_reactions on public.prayer_requests;
+create trigger prayer_requests_delete_reactions
+  after delete on public.prayer_requests
+  for each row execute function public.delete_post_reactions('prayer');
+
+drop trigger if exists channel_posts_delete_reactions on public.channel_posts;
+create trigger channel_posts_delete_reactions
+  after delete on public.channel_posts
+  for each row execute function public.delete_post_reactions('channel');
+
+
+-- ════════════════════════════════════════
 -- admin.sql
 -- ════════════════════════════════════════
 -- 관리자 화면용 테이블 · 정책 · 함수
@@ -959,6 +1078,151 @@ as $$
 $$;
 revoke all on function public.admin_member_badges() from public, anon;
 grant execute on function public.admin_member_badges() to authenticated;
+
+
+-- ════════════════════════════════════════
+-- attendance_qr.sql
+-- ════════════════════════════════════════
+-- 출석 QR 체크 (attendance_qr.sql)
+--
+-- 관리자가 /admin/attendance/qr 화면에 QR 을 띄우면, 회원이 휴대폰 카메라나
+-- 앱의 'QR 스캔' 버튼으로 찍어 출석한다. 기록은 기존 attendance_records 에
+-- method = 'qr' 로 들어가므로, 출석자만으로 짜는 카풀 편성에도 그대로 이어진다.
+--
+-- - QR 안의 코드는 20초마다 새로 바뀌고 90초가 지나면 쓸 수 없다. (사진 공유 방지)
+-- - 코드는 attendance_qr_tokens 에 저장되며, 아무도 직접 읽을 수 없다.
+--   관리자는 attendance_qr_issue(), 회원은 attendance_qr_check_in() 함수로만 다룬다.
+-- - 모임마다 'QR 로만 출석'을 켜면 출석 탭의 '출석 체크하기' 버튼으로는 체크할 수 없다.
+--
+-- admin.sql 다음에 실행한다. 여러 번 실행해도 괜찮습니다.
+
+-- 1. 모임: QR 로만 출석 받기
+alter table public.attendance_sessions
+  add column if not exists qr_only boolean not null default false;
+
+-- 2. 출석 방법에 'qr' 추가
+alter table public.attendance_records
+  drop constraint if exists attendance_records_method_check;
+alter table public.attendance_records
+  add constraint attendance_records_method_check
+  check (method in ('self', 'admin', 'qr'));
+
+-- 3. 버튼 체크는 QR 전용이 아닌 모임에서만
+drop policy if exists "본인 출석 체크" on public.attendance_records;
+create policy "본인 출석 체크" on public.attendance_records
+  for insert with check (
+    auth.uid() = member_id
+    and method = 'self'
+    and exists (
+      select 1 from public.attendance_sessions s
+      where s.id = session_id
+        and s.is_open
+        and not s.qr_only
+        and s.session_date = (now() at time zone 'Asia/Seoul')::date
+    )
+  );
+
+-- 4. QR 코드 보관 (정책 없음 = 함수 밖에서는 아무도 못 읽고 못 씀)
+create table if not exists public.attendance_qr_tokens (
+  token text primary key,
+  session_id uuid not null references public.attendance_sessions (id) on delete cascade,
+  expires_at timestamptz not null
+);
+
+create index if not exists attendance_qr_tokens_expires_idx
+  on public.attendance_qr_tokens (expires_at);
+
+alter table public.attendance_qr_tokens enable row level security;
+
+-- 5. 관리자: 새 QR 코드 받기
+drop function if exists public.attendance_qr_issue(uuid);
+create function public.attendance_qr_issue(p_session_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer set search_path = public
+as $$
+declare
+  new_token text := replace(gen_random_uuid()::text, '-', '');
+  new_expires timestamptz := now() + interval '90 seconds';
+begin
+  if not public.is_admin() then
+    raise exception '관리자만 QR 을 띄울 수 있어요.' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1 from public.attendance_sessions where id = p_session_id and is_open
+  ) then
+    raise exception '마감된 모임이에요. 출석을 다시 열어 주세요.' using errcode = 'P0001';
+  end if;
+
+  delete from public.attendance_qr_tokens where expires_at < now();
+
+  insert into public.attendance_qr_tokens (token, session_id, expires_at)
+  values (new_token, p_session_id, new_expires);
+
+  return jsonb_build_object(
+    'token', new_token,
+    'expires_at', new_expires,
+    'attended', (select count(*) from public.attendance_records r
+                 where r.session_id = p_session_id)
+  );
+end;
+$$;
+
+revoke execute on function public.attendance_qr_issue(uuid) from public, anon;
+grant execute on function public.attendance_qr_issue(uuid) to authenticated;
+
+-- 6. 회원: QR 로 출석하기
+drop function if exists public.attendance_qr_check_in(text);
+create function public.attendance_qr_check_in(p_token text)
+returns jsonb
+language plpgsql
+volatile
+security definer set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+  found_session public.attendance_sessions%rowtype;
+  inserted_count integer;
+begin
+  if me is null then
+    raise exception '로그인 후에 출석할 수 있어요.' using errcode = '42501';
+  end if;
+
+  if not exists (select 1 from public.member_profiles where id = me) then
+    raise exception '회원 정보가 없어요. 회원가입을 먼저 해 주세요.' using errcode = 'P0001';
+  end if;
+
+  select s.* into found_session
+  from public.attendance_qr_tokens t
+  join public.attendance_sessions s on s.id = t.session_id
+  where t.token = p_token and t.expires_at > now();
+
+  if not found then
+    raise exception 'QR 이 만료되었어요. 화면의 QR 을 다시 찍어 주세요.' using errcode = 'P0001';
+  end if;
+
+  if not found_session.is_open then
+    raise exception '출석이 마감된 모임이에요.' using errcode = 'P0001';
+  end if;
+
+  insert into public.attendance_records (session_id, member_id, method)
+  values (found_session.id, me, 'qr')
+  on conflict (session_id, member_id) do nothing;
+  get diagnostics inserted_count = row_count;
+
+  return jsonb_build_object(
+    'session_id', found_session.id,
+    'title', found_session.title,
+    'session_date', found_session.session_date,
+    'already', inserted_count = 0
+  );
+end;
+$$;
+
+revoke execute on function public.attendance_qr_check_in(text) from public, anon;
+grant execute on function public.attendance_qr_check_in(text) to authenticated;
 
 
 -- ════════════════════════════════════════

@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const withPWA = require('next-pwa')({
   dest: 'public',
+  // 성경 본문(약 4MB)은 앱 설치 때 미리 받지 않고, 펼친 책만 받아서 캐시한다.
+  publicExcludes: ['!noprecache/**/*', '!bible/**/*'],
 });
 
 const nextConfig = {
