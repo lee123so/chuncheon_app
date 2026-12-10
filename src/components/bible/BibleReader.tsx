@@ -283,13 +283,11 @@ export default function BibleReader({
                     {verse}
                   </span>
                   <span
-                    className={clsx(
+                    className={
                       empty
                         ? "text-gray-400"
-                        : "text-gray-800 dark:text-gray-100",
-                      active &&
-                        "underline decoration-amber-400 underline-offset-4",
-                    )}
+                        : "text-gray-800 dark:text-gray-100"
+                    }
                   >
                     {text}
                   </span>
