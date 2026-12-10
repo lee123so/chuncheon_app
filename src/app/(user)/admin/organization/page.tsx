@@ -81,8 +81,12 @@ export default function AdminOrganizationPage() {
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
 
-  const countBy = (key: "department_id" | "grade_id", id: string) =>
-    members.data.filter((member) => member[key] === id).length;
+  const countBy = (key: "department_id" | "grade_ids", id: string) =>
+    members.data.filter((member) =>
+      key === "grade_ids"
+        ? member.grade_ids.includes(id)
+        : member.department_id === id,
+    ).length;
 
   const run = async (action: () => Promise<unknown>, done: string) => {
     setActionError("");
@@ -494,7 +498,7 @@ export default function AdminOrganizationPage() {
                         {row.name}
                       </p>
                       <span className="text-xs text-gray-400">
-                        {countBy("grade_id", row.id)}명
+                        {countBy("grade_ids", row.id)}명
                       </span>
                     </div>
                     {row.description && (

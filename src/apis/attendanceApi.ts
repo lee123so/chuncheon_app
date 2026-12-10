@@ -21,6 +21,8 @@ export type AttendanceSession = {
   title: string;
   sessionDate: string;
   isOpen: boolean;
+  /** QR 로만 출석 받는 모임이면 '출석 체크하기' 버튼을 숨긴다. */
+  qrOnly: boolean;
 };
 
 export type MyAttendanceRecord = {
@@ -44,6 +46,7 @@ type SessionRow = {
   title: string;
   session_date: string;
   is_open: boolean;
+  qr_only?: boolean;
 };
 
 export const getTodayKey = () =>
@@ -71,6 +74,7 @@ const SAMPLE: MyAttendance = {
     title: "수요예배",
     sessionDate: "",
     isOpen: true,
+    qrOnly: false,
   },
   isTodayChecked: false,
   recordList: attendanceRecords.map((record) => ({
@@ -99,7 +103,7 @@ export const fetchMyAttendanceApi = async (): Promise<MyAttendance> => {
 
   const [sessionResponse, recordResponse] = await Promise.all([
     fetch(
-      `${SUPABASE_URL}/rest/v1/attendance_sessions?select=id,title,session_date,is_open&session_date=lte.${getTodayKey()}&order=session_date.desc,created_at.desc&limit=30`,
+      `${SUPABASE_URL}/rest/v1/attendance_sessions?select=*&session_date=lte.${getTodayKey()}&order=session_date.desc,created_at.desc&limit=30`,
       { headers, cache: "no-store" },
     ),
     fetch(
@@ -130,6 +134,7 @@ export const fetchMyAttendanceApi = async (): Promise<MyAttendance> => {
           title: todayRow.title,
           sessionDate: todayRow.session_date,
           isOpen: todayRow.is_open,
+          qrOnly: Boolean(todayRow.qr_only),
         }
       : null,
     isTodayChecked: todayRow ? attendedIdSet.has(todayRow.id) : false,
@@ -169,4 +174,82 @@ export const getAttendanceRate = (recordList: MyAttendanceRecord[]) => {
   const attendedCount = recordList.filter((record) => record.attended).length;
 
   return Math.round((attendedCount / recordList.length) * 100);
+};
+
+/* ── QR 출석 ─────────────────────────────────────────── */
+
+/** QR 에 담는 주소: https://앱주소/attendance/check?t=코드 */
+export const QR_CHECK_PATH = "/attendance/check";
+
+export const buildQrCheckUrl = (origin: string, token: string) =>
+  `${origin}${QR_CHECK_PATH}?t=${encodeURIComponent(token)}`;
+
+/** 스캔한 글자에서 출석 코드를 꺼낸다. 우리 앱의 출석 QR 이 아니면 "" */
+export const parseQrToken = (text: string) => {
+  try {
+    const url = new URL(text.trim());
+
+    if (!url.pathname.endsWith(QR_CHECK_PATH)) return "";
+
+    return url.searchParams.get("t") ?? "";
+  } catch {
+    return /^[0-9a-f]{32}$/.test(text.trim()) ? text.trim() : "";
+  }
+};
+
+export type QrCheckInResult = {
+  title: string;
+  sessionDate: string;
+  already: boolean;
+};
+
+const getRpcErrorText = async (response: Response) => {
+  if (response.status === 401)
+    return "로그인이 풀렸어요. 다시 로그인해 주세요.";
+  try {
+    const body = await response.json();
+    const raw = String(body.message ?? "");
+
+    if (/does not exist|schema cache|Could not find the function/i.test(raw)) {
+      return "QR 출석이 아직 준비되지 않았어요. 관리자에게 알려 주세요. (attendance_qr.sql)";
+    }
+    if (raw) return raw;
+  } catch {
+    // JSON 이 아니면 기본 문구
+  }
+
+  return "QR 로 출석하지 못했어요.";
+};
+
+export const checkInWithQrApi = async (
+  token: string,
+): Promise<QrCheckInResult> => {
+  if (!isAttendanceConnected) {
+    return { title: "수요예배", sessionDate: getTodayKey(), already: false };
+  }
+
+  const headers = await getAuthHeaders();
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/rpc/attendance_qr_check_in`,
+    {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_token: token }),
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) throw new Error(await getRpcErrorText(response));
+
+  const row = (await response.json()) as {
+    title: string;
+    session_date: string;
+    already: boolean;
+  };
+
+  return {
+    title: row.title,
+    sessionDate: row.session_date,
+    already: row.already,
+  };
 };

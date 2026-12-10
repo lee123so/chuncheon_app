@@ -9,7 +9,8 @@ const withPWA = require('next-pwa')({
     document: '/offline',
   },
   // 아이폰 시작 화면 이미지는 기기마다 하나만 쓰므로 미리 받아 두지 않는다.
-  publicExcludes: ['!noprecache/**/*', '!splash/**/*'],
+  // 성경 본문(약 4MB)은 앱 설치 때 미리 받지 않고, 펼친 책만 받아서 캐시한다.
+  publicExcludes: ['!noprecache/**/*', '!splash/**/*', '!bible/**/*'],
 });
 
 const nextConfig = {
