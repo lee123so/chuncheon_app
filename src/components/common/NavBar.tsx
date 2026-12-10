@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { MouseEvent } from "react";
 import { MegaphoneIcon, PhotoIcon } from "@heroicons/react/24/outline";
 
 import {
@@ -14,6 +15,8 @@ import {
   Logo,
   UserIcon,
 } from "../../config/icons";
+
+import { haptic } from "@/lib/native";
 
 const navItems = [
   { href: "/home", icon: <HomeIcon />, label: "홈" },
@@ -44,6 +47,15 @@ const isActive = (pathname: string, href: string) =>
 export default function BottomNav() {
   const pathname = usePathname();
 
+  // 탭을 누르면 짧게 진동하고, 지금 보고 있는 탭을 다시 누르면 맨 위로 올린다. (앱과 같은 동작)
+  const onTabClick = (event: MouseEvent, href: string) => {
+    haptic(6);
+    if (pathname === href) {
+      event.preventDefault();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   return (
     <>
       {/* 휴대폰 · 태블릿: 하단 탭 */}
@@ -52,7 +64,7 @@ export default function BottomNav() {
         style={{ height: `calc(env(safe-area-inset-bottom) + 4.2rem)` }}
       >
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t bg-white shadow-lg dark:border-slate-800 dark:bg-black"
+          className="fixed inset-x-0 bottom-0 z-40 select-none border-t bg-white/90 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-black/90"
           style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
         >
           <ul className="mx-auto flex h-16 w-full max-w-md items-center justify-between px-2 md:max-w-xl">
@@ -62,8 +74,10 @@ export default function BottomNav() {
               return (
                 <li key={item.href} className="flex-1 text-center">
                   <Link
-                    className="flex flex-col items-center gap-1"
+                    className="app-pressable flex flex-col items-center gap-1 py-1"
+                    draggable={false}
                     href={item.href}
+                    onClick={(e) => onTabClick(e, item.href)}
                   >
                     <span
                       className={clsx(

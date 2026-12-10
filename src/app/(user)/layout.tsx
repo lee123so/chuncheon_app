@@ -1,9 +1,11 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import BottomNav from "@/components/common/NavBar";
 import IosInstallBanner from "@/components/common/IosInstallBanner";
 import LoginGuard from "@/components/common/LoginGuard";
-import { usePathname } from "next/navigation";
+import NativeGestures from "@/components/common/NativeGestures";
 
 export default function RootLayout({
   children,
@@ -16,7 +18,15 @@ export default function RootLayout({
   return (
     <div className="flex">
       {/* <div>flex</div> */}
-      <div className="relative mx-auto min-h-dvh w-full max-w-md p-4 md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
+      <div className="relative mx-auto min-h-dvh w-full max-w-md p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
+        {/* 당겨서 새로고침 · 밀어서 뒤로 가기 */}
+        <NativeGestures />
+        {/* 아이폰 상태 표시줄(시계 · 배터리) 뒤로 글이 비쳐 보이지 않게 가린다 */}
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 top-0 z-40 bg-background/90 backdrop-blur-md"
+          style={{ height: "env(safe-area-inset-top)" }}
+        />
         <LoginGuard>{children}</LoginGuard>
         <IosInstallBanner />
         {/* Footer */}
