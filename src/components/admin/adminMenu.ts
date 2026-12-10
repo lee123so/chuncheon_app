@@ -4,7 +4,12 @@ export const ADMIN_MENU_LIST = [
   {
     href: "/admin/members",
     label: "회원",
-    description: "가입 정보·차량·결혼 여부·구원생일을 보고 임원을 지정해요.",
+    description: "가입 정보를 보고 부서·등급을 정하고 임원을 지정해요.",
+  },
+  {
+    href: "/admin/organization",
+    label: "부서·등급",
+    description: "해마다 바뀌는 부서 이름과 회원 등급을 정해요.",
   },
   {
     href: "/admin/notices",

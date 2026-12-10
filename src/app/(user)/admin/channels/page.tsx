@@ -13,7 +13,7 @@ import {
 } from "@/apis/adminApi";
 import { AdminTitle, Notice, confirmAction } from "@/components/admin/AdminUi";
 import { AdminListState } from "@/components/admin/AdminUi";
-import { channelList } from "@/data/channel";
+import { useChannelList } from "@/apis/departmentApi";
 
 type ChannelPostRow = {
   id: string;
@@ -32,12 +32,19 @@ const getEmptyForm = (channelName: string) => ({
 });
 
 export default function AdminChannelsPage() {
-  const [channelId, setChannelId] = useState(channelList[0].id);
-  const channel = channelList.find((item) => item.id === channelId)!;
+  const { channelList } = useChannelList();
+  const [channelId, setChannelId] = useState("");
+  const channel = channelList.find((item) => item.id === channelId) ?? {
+    id: "",
+    name: "",
+    emoji: "",
+    description: "",
+    colorClass: "",
+  };
   const [postList, setPostList] = useState<ChannelPostRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [form, setForm] = useState(() => getEmptyForm(channelList[0].name));
+  const [form, setForm] = useState(() => getEmptyForm(""));
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -59,6 +66,11 @@ export default function AdminChannelsPage() {
   };
 
   useEffect(() => {
+    if (!channelId && channelList.length) setChannelId(channelList[0].id);
+  }, [channelId, channelList]);
+
+  useEffect(() => {
+    if (!channelId) return;
     load(channelId);
     setForm(getEmptyForm(channel.name));
     setMessage("");

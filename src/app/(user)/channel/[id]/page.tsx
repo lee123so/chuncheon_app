@@ -3,7 +3,15 @@
 import { Key, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Button, Card, CardBody, Chip, Spinner, Tab, Tabs } from "@heroui/react";
+import {
+  Button,
+  Card,
+  CardBody,
+  Chip,
+  Spinner,
+  Tab,
+  Tabs,
+} from "@heroui/react";
 import {
   ChatBubbleLeftRightIcon,
   ChevronLeftIcon,
@@ -13,7 +21,8 @@ import {
 
 import { fetchChannelPostListApi, isChannelConnected } from "@/apis/channelApi";
 import { getRelativeTime } from "@/apis/boardApi";
-import { ChannelPost, getChannel } from "@/data/channel";
+import { useChannelList } from "@/apis/departmentApi";
+import { ChannelPost } from "@/data/channel";
 
 type FilterKey = "all" | "notice" | "post";
 
@@ -59,7 +68,8 @@ const PostItem = ({ post }: { post: ChannelPost }) => {
 
 export default function ChannelPage() {
   const { id } = useParams<{ id: string }>();
-  const channel = getChannel(id);
+  const { channelList, isLoading: isChannelLoading } = useChannelList();
+  const channel = channelList.find((item) => item.id === id);
   const [postList, setPostList] = useState<ChannelPost[]>([]);
   const [filter, setFilter] = useState<FilterKey>("all");
   const [isLoading, setIsLoading] = useState(true);
@@ -78,6 +88,8 @@ export default function ChannelPage() {
 
     handleLoad();
   }, [id]);
+
+  if (!channel && isChannelLoading) return null;
 
   if (!channel) {
     return (
@@ -105,7 +117,11 @@ export default function ChannelPage() {
     <div className="pb-4">
       <header className="flex items-center justify-between py-2">
         <div className="flex items-center gap-1">
-          <Link aria-label="채널 목록으로" className="p-1 -ml-1" href="/channel">
+          <Link
+            aria-label="채널 목록으로"
+            className="p-1 -ml-1"
+            href="/channel"
+          >
             <ChevronLeftIcon className="size-5" />
           </Link>
           <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
@@ -150,7 +166,9 @@ export default function ChannelPage() {
       )}
 
       {errorMessage && (
-        <p className="py-20 text-center text-sm text-color_error">{errorMessage}</p>
+        <p className="py-20 text-center text-sm text-color_error">
+          {errorMessage}
+        </p>
       )}
 
       {!isLoading && !errorMessage && visiblePostList.length === 0 && (
