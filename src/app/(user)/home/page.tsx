@@ -24,7 +24,8 @@ import SubCard from "@/components/SubCard";
 import CustomSlider from "@/components/CustomSlider";
 import { ReactNode } from "react";
 import Link from "next/link";
-import { imageList, rankData } from "@/data/test";
+import { imageList } from "@/data/test";
+import { MannaRank, fetchMannaRankingApi } from "@/apis/mannaApi";
 import ImageCard from "@/components/ImageCard";
 import Section from "@/components/ui/Section";
 import { channelList } from "@/data/channel";
@@ -34,9 +35,13 @@ import { useEffect, useState } from "react";
 import SalvationBirthdayCard from "@/components/SalvationBirthdayCard";
 export default function MobileView() {
   const [noticeList, setNoticeList] = useState<Notice[]>([]);
+  const [mannaRanking, setMannaRanking] = useState<MannaRank[]>([]);
 
   useEffect(() => {
     fetchNoticeListApi().then(setNoticeList);
+    fetchMannaRankingApi(10)
+      .then(setMannaRanking)
+      .catch(() => setMannaRanking([]));
   }, []);
 
   return (
@@ -66,11 +71,13 @@ export default function MobileView() {
                 contnet={`오늘은 토요교제가\n있는 날이에요.`}
                 icon={<CheckSubIcon1 />}
               />
-              <SubCard
-                title="만나 묵상"
-                contnet={`오늘 하루를\n만나로 시작해요.`}
-                icon={<CheckSubIcon2 />}
-              />
+              <Link className="w-full" href="/bible">
+                <SubCard
+                  title="오늘의 만나"
+                  contnet={`오늘 하루를\n만나로 시작해요.`}
+                  icon={<CheckSubIcon2 />}
+                />
+              </Link>
             </div>
           </Section>
 
@@ -83,16 +90,24 @@ export default function MobileView() {
               만나 랭킹
             </p>
             <div className="flex gap-6 items-center">
-              <CustomSlider
-                data={rankData}
-                customClass="h-10"
-                autoplay={true}
-                direction="vertical"
-                renderSlide={RankSlider}
-              />
+              {mannaRanking.length > 0 ? (
+                <CustomSlider
+                  data={mannaRanking}
+                  customClass="h-10"
+                  autoplay={true}
+                  direction="vertical"
+                  renderSlide={RankSlider}
+                />
+              ) : (
+                <p className="h-10 flex-1 flex items-center text-sm text-default-500">
+                  오늘의 만나를 남기고 첫 번째 랭커가 되어 보세요.
+                </p>
+              )}
               <Button
                 isIconOnly
-                aria-label="Like"
+                aria-label="만나 랭킹 보기"
+                as={Link}
+                href="/bible"
                 radius="full"
                 size="sm"
                 color="primary"

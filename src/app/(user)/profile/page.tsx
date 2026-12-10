@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Avatar, Card, CardBody } from "@heroui/react";
 
 import { logout, refreshMyRoleApi } from "@/apis/memberApi";
+import { MyMannaStats, fetchMyMannaStatsApi } from "@/apis/mannaApi";
 import {
   MemberSession,
   getSession,
@@ -25,6 +26,13 @@ const guestMenus = [
 
 export default function ProfilePage() {
   const [session, setSessionState] = useState<MemberSession | null>(null);
+  const [mannaStats, setMannaStats] = useState<MyMannaStats | null>(null);
+
+  useEffect(() => {
+    fetchMyMannaStatsApi()
+      .then(setMannaStats)
+      .catch(() => setMannaStats(null));
+  }, [session?.userId]);
 
   useEffect(() => {
     const sync = () => setSessionState(getSession());
@@ -45,8 +53,11 @@ export default function ProfilePage() {
 
   const stats = [
     { label: "출석률", value: `${profile.stats.attendanceRate}%` },
-    { label: "묵상", value: `${profile.stats.meditationCount}회` },
-    { label: "만나 랭킹", value: `${profile.stats.rank}위` },
+    { label: "만나", value: `${mannaStats?.count ?? 0}회` },
+    {
+      label: "만나 랭킹",
+      value: mannaStats?.rank ? `${mannaStats.rank}위` : "-",
+    },
   ];
 
   return (
