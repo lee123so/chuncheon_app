@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Button,
   Card,
@@ -35,13 +36,14 @@ type SessionRow = {
   title: string;
   session_date: string;
   is_open: boolean;
+  qr_only?: boolean;
   created_at: string;
   attendance_records: { count: number }[];
 };
 
 type RecordRow = {
   member_id: string;
-  method: "self" | "admin";
+  method: "self" | "admin" | "qr";
   checked_at: string;
 };
 
@@ -175,7 +177,7 @@ export default function AdminAttendancePage() {
     <div className="pb-8 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
       <div>
         <AdminTitle
-          description="모임을 열면 회원이 그날 출석 탭에서 스스로 체크해요."
+          description="모임을 열면 회원이 그날 출석 탭에서 체크하거나, 'QR 띄우기'로 현장 QR 을 찍어 출석해요."
           title="출석 받기"
         />
         <Card className="w-full">
@@ -262,7 +264,11 @@ export default function AdminAttendancePage() {
                   size="sm"
                   variant="flat"
                 >
-                  {session.is_open ? "받는 중" : "마감"}
+                  {session.is_open
+                    ? session.qr_only
+                      ? "QR 전용"
+                      : "받는 중"
+                    : "마감"}
                 </Chip>
               </CardBody>
             </Card>
@@ -276,6 +282,16 @@ export default function AdminAttendancePage() {
             <AdminTitle
               action={
                 <div className="flex gap-1">
+                  {selected.is_open && (
+                    <Button
+                      as={Link}
+                      color="primary"
+                      href={`/admin/attendance/qr?session=${selected.id}`}
+                      size="sm"
+                    >
+                      QR 띄우기
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="flat"
@@ -323,9 +339,11 @@ export default function AdminAttendancePage() {
                             <span className="text-sm">{member.name}</span>
                             {record && (
                               <span className="ml-1 text-[11px] text-gray-400">
-                                {record.method === "self"
-                                  ? "본인 체크"
-                                  : "임원 체크"}
+                                {record.method === "qr"
+                                  ? "QR"
+                                  : record.method === "self"
+                                    ? "본인 체크"
+                                    : "임원 체크"}
                               </span>
                             )}
                           </Checkbox>
