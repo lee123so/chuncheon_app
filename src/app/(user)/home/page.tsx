@@ -17,6 +17,7 @@ import {
 
 import RankSlider from "@/components/RankingSlider";
 import WeatherCard from "@/components/WeatherCard";
+import VerseCard from "@/components/VerseCard";
 import { Logo } from "@/config/icons";
 import SubCard from "@/components/SubCard";
 import CustomSlider from "@/components/CustomSlider";
@@ -184,8 +185,9 @@ export default function MobileView() {
 
       <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">
         <div>
+          {/* 맨 위: 푯대 말씀 */}
           <Section>
-            <WeatherCard />
+            <VerseCard />
           </Section>
 
           {/* 출석 · 만나 바로가기 */}
@@ -229,6 +231,11 @@ export default function MobileView() {
                 </Link>
               ))}
             </nav>
+          </Section>
+
+          {/* 날씨 (작은 바) */}
+          <Section>
+            <WeatherCard />
           </Section>
 
           {/* 만나 랭킹 */}
