@@ -139,7 +139,7 @@ function PhotoUploadForm() {
         {selectedList.length < MAX_FILE_COUNT && !isSubmitting && (
           <li>
             <button
-              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400 dark:border-gray-700 dark:bg-slate-900"
+              className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-gray-300 bg-gray-50 text-gray-400 dark:border-gray-700 dark:bg-content1"
               type="button"
               onClick={() => fileInputRef.current?.click()}
             >

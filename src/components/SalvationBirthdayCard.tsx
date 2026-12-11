@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Avatar, Card, CardBody, Chip } from "@heroui/react";
+import { Avatar, Chip } from "@heroui/react";
 
 import {
   SalvationBirthday,
@@ -23,27 +23,27 @@ export default function SalvationBirthdayCard() {
   }, []);
 
   return (
-    <Card className="w-full overflow-hidden" shadow="sm">
-      <CardBody className="gap-3 bg-gradient-to-br from-amber-50 to-rose-50 p-4 dark:from-amber-950/30 dark:to-rose-950/20">
+    <div className="app-card w-full overflow-hidden">
+      <div className="flex flex-col gap-3 p-5">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-color_text_sub dark:text-zinc-200">
-            🎂 이번 달 구원생월자
-          </p>
+          <h2 className="app-section-title">이번 달 구원생월자</h2>
           {!isMemberConnected && (
-            <span className="text-[10px] text-zinc-400">샘플 포함</span>
+            <span className="rounded-full bg-content2 px-2 py-0.5 text-[11px] text-default-500">
+              샘플 포함
+            </span>
           )}
         </div>
 
         {isLoading && (
-          <p className="py-2 text-xs text-zinc-400">불러오는 중…</p>
+          <p className="py-2 text-sm text-default-500">불러오는 중…</p>
         )}
         {!isLoading && birthdayList.length === 0 && (
-          <p className="py-2 text-xs text-zinc-400">
+          <p className="py-2 text-sm text-default-500">
             이번 달 구원생월자가 아직 없어요.
           </p>
         )}
 
-        <ul className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+        <ul className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 pb-1">
           {birthdayList.map((item) => {
             const isToday = item.day === today;
 
@@ -53,13 +53,17 @@ export default function SalvationBirthdayCard() {
                 className="flex w-[72px] shrink-0 flex-col items-center gap-1 text-center"
               >
                 <Avatar
+                  className={
+                    isToday
+                      ? "bg-[#FFECEC] text-[#F04452] ring-2 ring-[#F04452] ring-offset-2 ring-offset-content1"
+                      : "bg-[#FFF4DC] text-[#B87A00] dark:bg-[#E8A317]/20 dark:text-[#FFC94D]"
+                  }
                   classNames={{ name: "whitespace-nowrap text-xs" }}
-                  className={isToday ? "ring-2 ring-rose-400" : ""}
                   getInitials={(name) => name.slice(-2)}
                   name={item.name}
-                  size="md"
+                  size="lg"
                 />
-                <span className="w-full truncate text-xs font-medium text-zinc-700 dark:text-zinc-100">
+                <span className="w-full truncate text-[13px] font-semibold text-foreground">
                   {item.name}
                 </span>
                 {isToday ? (
@@ -71,7 +75,7 @@ export default function SalvationBirthdayCard() {
                     오늘
                   </Chip>
                 ) : (
-                  <span className="whitespace-nowrap text-[10px] text-zinc-400">
+                  <span className="whitespace-nowrap text-[11px] text-default-500">
                     {item.month}.{item.day}
                     {item.years > 0 && ` · ${item.years}주년`}
                   </span>
@@ -80,7 +84,7 @@ export default function SalvationBirthdayCard() {
             );
           })}
         </ul>
-      </CardBody>
-    </Card>
+      </div>
+    </div>
   );
 }

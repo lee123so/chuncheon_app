@@ -316,7 +316,7 @@ export default function AdminCarpoolPage() {
 
       {isCarpoolConnected && (
         <Section className="pb-0">
-          <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+          <p className="pb-2 app-group-label">
             어느 모임의 카풀인가요?
           </p>
           {sessionList.length ? (
@@ -335,7 +335,7 @@ export default function AdminCarpoolPage() {
               ))}
             </div>
           ) : (
-            <p className="rounded-xl bg-gray-100 px-4 py-3 text-sm text-gray-500 dark:bg-slate-800 dark:text-gray-400">
+            <p className="rounded-2xl bg-content1 px-4 py-3 text-sm text-default-500">
               출석 받은 모임이 없어요.{" "}
               <Link className="text-primary underline" href="/admin/attendance">
                 출석 메뉴
@@ -404,7 +404,7 @@ export default function AdminCarpoolPage() {
       </Section>
 
       <Section>
-        <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        <p className="pb-2 app-group-label">
           이번에 운전할 사람
         </p>
         {driverCandidateList.length ? (
@@ -431,7 +431,7 @@ export default function AdminCarpoolPage() {
           </p>
         )}
 
-        <p className="pb-2 pt-4 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        <p className="pb-2 pt-4 app-group-label">
           탈 사람 ({riderIdList.length}명 / 빈자리 {totalCapacity}석)
         </p>
         <div className="flex flex-wrap gap-2">
@@ -464,7 +464,7 @@ export default function AdminCarpoolPage() {
       </Section>
 
       <Section>
-        <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        <p className="pb-2 app-group-label">
           차량별 배정
         </p>
         <div className="flex flex-col gap-2">
@@ -500,7 +500,7 @@ export default function AdminCarpoolPage() {
                         </span>
                         <select
                           aria-label={`${passenger.name} 차량 바꾸기`}
-                          className="rounded-lg border bg-transparent px-2 py-1 text-xs dark:border-slate-600"
+                          className="rounded-lg border bg-transparent px-2 py-1 text-xs dark:border-white/20"
                           value={car.driverId}
                           onChange={(event) =>
                             setAssignment({
@@ -547,7 +547,7 @@ export default function AdminCarpoolPage() {
                     </span>
                     <select
                       aria-label={`${memberById.get(riderId)?.name} 차량 고르기`}
-                      className="rounded-lg border bg-transparent px-2 py-1 text-xs dark:border-slate-600"
+                      className="rounded-lg border bg-transparent px-2 py-1 text-xs dark:border-white/20"
                       value={UNASSIGNED}
                       onChange={(event) =>
                         setAssignment({
@@ -606,7 +606,7 @@ export default function AdminCarpoolPage() {
       </Section>
 
       <Section>
-        <p className="pb-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+        <p className="pb-2 app-group-label">
           저장한 편성
         </p>
         {planList.length ? (

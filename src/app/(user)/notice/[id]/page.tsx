@@ -24,10 +24,10 @@ export default function NoticeDetailPage() {
   return (
     <div className="mx-auto max-w-3xl pb-4">
       <header className="flex items-center gap-1 py-2">
-        <Link aria-label="목록으로" className="-ml-1 p-1" href="/notice">
+        <Link aria-label="목록으로" className="app-back-btn" href="/notice">
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-nav-title">
           공지사항
         </h1>
       </header>
@@ -50,7 +50,7 @@ export default function NoticeDetailPage() {
       {notice && (
         <Card className="mt-2 w-full">
           <CardBody className="flex flex-col gap-4 p-5 md:p-8">
-            <div className="flex flex-col gap-2 border-b border-gray-100 pb-4 dark:border-slate-800">
+            <div className="flex flex-col gap-2 border-b border-gray-100 pb-4 dark:border-white/10">
               <Chip
                 className="self-start"
                 color={noticeCategoryColor[notice.category]}

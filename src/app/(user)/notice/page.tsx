@@ -41,11 +41,11 @@ export default function NoticePage() {
   return (
     <div className="pb-4 lg:max-w-4xl">
       <header className="flex items-center gap-1 py-2">
-        <Link aria-label="홈으로" className="-ml-1 p-1 lg:hidden" href="/home">
+        <Link aria-label="홈으로" className="app-back-btn lg:hidden" href="/home">
           <ChevronLeftIcon className="size-5" />
         </Link>
         <div>
-          <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+          <h1 className="app-nav-title">
             공지사항
           </h1>
           <p className="text-xs font-light text-color_text_highlight">
@@ -61,8 +61,8 @@ export default function NoticePage() {
             className={clsx(
               "shrink-0 rounded-full px-3.5 py-1.5 text-sm transition-colors",
               filter === item
-                ? "bg-[#005197] text-white dark:bg-blue-500"
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-300",
+                ? "bg-primary text-white"
+                : "bg-content1 text-default-600 shadow-small hover:bg-content2",
             )}
             type="button"
             onClick={() => setFilter(item)}
@@ -84,7 +84,7 @@ export default function NoticePage() {
                 {errorMessage || "아직 등록된 공지가 없어요."}
               </p>
             ) : (
-              <ul className="flex flex-col divide-y divide-gray-100 dark:divide-slate-800">
+              <ul className="flex flex-col divide-y divide-gray-100 dark:divide-white/10">
                 {filteredList.map((notice) => (
                   <li key={notice.id}>
                     <NoticeListItem notice={notice} />

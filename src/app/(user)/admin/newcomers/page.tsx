@@ -409,8 +409,8 @@ export default function AdminNewcomersPage() {
               className={clsx(
                 "shrink-0 rounded-full px-3 py-1 text-xs transition-colors",
                 filter === item.key
-                  ? "bg-[#005197] font-semibold text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-300",
+                  ? "bg-primary font-semibold text-white"
+                  : "bg-content1 text-default-600 shadow-small hover:bg-content2",
                 item.key === "due" &&
                   item.count > 0 &&
                   filter !== "due" &&
@@ -497,8 +497,8 @@ export default function AdminNewcomersPage() {
                         className={clsx(
                           "h-1.5 flex-1 rounded-full",
                           index <= stageIndex
-                            ? "bg-[#005197] dark:bg-blue-400"
-                            : "bg-gray-200 dark:bg-slate-700",
+                            ? "bg-primary"
+                            : "bg-gray-200 dark:bg-content3",
                         )}
                       />
                     ))}
@@ -643,8 +643,8 @@ export default function AdminNewcomersPage() {
                       className={clsx(
                         "rounded-full px-3 py-1 text-xs transition-colors",
                         form.stage === stage.key
-                          ? "bg-[#005197] font-semibold text-white"
-                          : "bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-slate-800 dark:text-gray-300",
+                          ? "bg-primary font-semibold text-white"
+                          : "bg-content1 text-default-600 shadow-small hover:bg-content2",
                       )}
                       title={stage.description}
                       type="button"
@@ -819,11 +819,11 @@ function NoteSection({ newcomerId }: { newcomerId: string }) {
   };
 
   return (
-    <section className="flex flex-col gap-2 border-t border-gray-100 pt-3 dark:border-slate-800">
+    <section className="flex flex-col gap-2 border-t border-gray-100 pt-3 dark:border-white/10">
       <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">
         돌봄 기록 {noteList.length ? `${noteList.length}개` : ""}
       </p>
-      <div className="flex flex-col gap-2 rounded-xl bg-gray-50 p-3 dark:bg-slate-800/60">
+      <div className="flex flex-col gap-2 rounded-xl bg-gray-50 p-3 dark:bg-content2/60">
         <div className="flex flex-wrap items-center gap-1">
           {NEWCOMER_NOTE_KIND_LIST.map((item) => (
             <button
@@ -831,8 +831,8 @@ function NoteSection({ newcomerId }: { newcomerId: string }) {
               className={clsx(
                 "rounded-full px-2.5 py-1 text-xs",
                 kind === item.key
-                  ? "bg-[#005197] text-white"
-                  : "bg-white text-gray-600 dark:bg-slate-700 dark:text-gray-300",
+                  ? "bg-primary text-white"
+                  : "bg-white text-gray-600 dark:bg-content3 dark:text-gray-300",
               )}
               type="button"
               onClick={() => setKind(item.key)}
@@ -842,7 +842,7 @@ function NoteSection({ newcomerId }: { newcomerId: string }) {
           ))}
           <input
             aria-label="기록 날짜"
-            className="ml-auto rounded-lg bg-white px-2 py-1 text-xs dark:bg-slate-700"
+            className="ml-auto rounded-lg bg-white px-2 py-1 text-xs dark:bg-content3"
             type="date"
             value={noteDate}
             onChange={(event) => setNoteDate(event.target.value)}
@@ -886,7 +886,7 @@ function NoteSection({ newcomerId }: { newcomerId: string }) {
             return (
               <li
                 key={note.id}
-                className="flex items-start justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 dark:border-slate-800"
+                className="flex items-start justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 dark:border-white/10"
               >
                 <div>
                   <p className="text-[11px] text-gray-400">

@@ -6,7 +6,7 @@ type Props = {
 
 const Section = ({ children, className = "", ...rest }: Props) => {
   return (
-    <section className={`py-4 ${className}`} {...rest}>
+    <section className={`py-2.5 ${className}`} {...rest}>
       {children}
     </section>
   );

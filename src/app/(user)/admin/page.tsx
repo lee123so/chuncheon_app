@@ -102,7 +102,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      <p className="pb-2 pt-6 text-sm font-semibold text-color_text_sub dark:text-color_light">
+      <p className="pb-2 pt-6 app-group-label">
         바로가기
       </p>
       <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">

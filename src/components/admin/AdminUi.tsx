@@ -48,11 +48,11 @@ export function AdminTitle({
   return (
     <header className="flex flex-wrap items-end justify-between gap-2 pb-3">
       <div>
-        <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-large-title">
           {title}
         </h1>
         {description && (
-          <p className="text-xs font-light text-color_text_highlight">
+          <p className="app-subtitle mt-1">
             {description}
           </p>
         )}
@@ -100,7 +100,7 @@ export function AdminListState({
 }) {
   if (!isAdminConnected) {
     return (
-      <p className="rounded-xl bg-gray-100 px-4 py-6 text-center text-sm text-gray-500 dark:bg-slate-800 dark:text-gray-400">
+      <p className="rounded-[20px] bg-content1 px-4 py-8 text-center text-sm text-default-500">
         Supabase 를 연결하면 실제 데이터가 여기에 보여요.
       </p>
     );

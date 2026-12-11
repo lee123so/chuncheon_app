@@ -121,7 +121,7 @@ export default function CarpoolPage() {
           )}
 
           <Section>
-            <Card className="w-full bg-[#005197] text-white">
+            <Card className="w-full bg-primary text-white">
               <CardBody className="flex flex-col gap-1">
                 <p className="text-xs opacity-80">
                   {getDateLabel(plan.serviceDate)}

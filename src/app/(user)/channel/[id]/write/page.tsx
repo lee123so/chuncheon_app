@@ -85,12 +85,12 @@ const ChannelWriteForm = () => {
       <header className="flex items-center gap-1 py-2">
         <Link
           aria-label="채널로"
-          className="p-1 -ml-1"
+          className="app-back-btn"
           href={`/channel/${channel.id}`}
         >
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-nav-title">
           {channel.name} 글쓰기
         </h1>
       </header>

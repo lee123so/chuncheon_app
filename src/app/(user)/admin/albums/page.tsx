@@ -218,7 +218,7 @@ export default function AdminAlbumsPage() {
               {photoList.map((photo) => (
                 <div
                   key={photo.id}
-                  className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 dark:bg-slate-800"
+                  className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 dark:bg-content2"
                 >
                   {/* 외부 저장소 사진이라 next/image 최적화를 쓰지 않는다. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}

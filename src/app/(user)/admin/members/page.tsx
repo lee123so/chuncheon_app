@@ -333,9 +333,9 @@ export default function AdminMembersPage() {
       />
 
       {visibleList.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-gray-100 dark:border-slate-800">
+        <div className="overflow-x-auto rounded-2xl border border-gray-100 dark:border-white/10">
           <table className="w-full min-w-[860px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500 dark:bg-slate-900 dark:text-gray-400">
+            <thead className="bg-gray-50 text-xs text-gray-500 dark:bg-content1 dark:text-gray-400">
               <tr>
                 <th className="px-3 py-2">이름</th>
                 <th className="px-3 py-2">부서 · 등급</th>
@@ -352,7 +352,7 @@ export default function AdminMembersPage() {
               {visibleList.map((member) => (
                 <tr
                   key={member.id}
-                  className="border-t border-gray-100 dark:border-slate-800"
+                  className="border-t border-gray-100 dark:border-white/10"
                 >
                   <td className="px-3 py-2">
                     <div className="flex items-center gap-1.5">
@@ -389,7 +389,7 @@ export default function AdminMembersPage() {
                                       )?.color ?? "sky"
                                     ]
                                   }`
-                                : "rounded-full border border-dashed border-gray-300 px-2.5 py-0.5 text-xs text-gray-400 dark:border-slate-600"
+                                : "rounded-full border border-dashed border-gray-300 px-2.5 py-0.5 text-xs text-gray-400 dark:border-white/20"
                             }
                             type="button"
                           >
@@ -440,7 +440,7 @@ export default function AdminMembersPage() {
                         <Dropdown closeOnSelect={false}>
                           <DropdownTrigger>
                             <button
-                              className="rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-xs text-gray-400 dark:border-slate-600"
+                              className="rounded-full border border-dashed border-gray-300 px-2 py-0.5 text-xs text-gray-400 dark:border-white/20"
                               type="button"
                             >
                               + 직분
@@ -654,7 +654,7 @@ export default function AdminMembersPage() {
                     </Select>
                   )}
                 </div>
-                <div className="rounded-xl bg-gray-50 p-3 dark:bg-slate-900">
+                <div className="rounded-xl bg-gray-50 p-3 dark:bg-content1">
                   <Switch
                     isSelected={editing.role === "admin"}
                     size="sm"

@@ -184,7 +184,7 @@ export default function BibleReader({
           <ChevronLeftIcon className="size-4" />
         </Button>
         <button
-          className="flex flex-1 items-center justify-center gap-1 rounded-full bg-gray-100 py-1.5 text-base font-bold text-gray-800 dark:bg-slate-800 dark:text-gray-50"
+          className="flex flex-1 items-center justify-center gap-1 rounded-full bg-gray-100 py-1.5 text-base font-bold text-gray-800 dark:bg-content2 dark:text-gray-50"
           type="button"
           onClick={() => setPickerOpen(true)}
         >
@@ -224,7 +224,7 @@ export default function BibleReader({
             }}
           />
         </form>
-        <div className="flex shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-slate-800">
+        <div className="flex shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-content2">
           <button
             aria-label="글자 작게"
             className="px-3 py-2 text-xs text-gray-600 dark:text-gray-300"
@@ -272,7 +272,7 @@ export default function BibleReader({
                     "flex w-full gap-2 rounded-lg px-2 py-1 text-left leading-relaxed transition-colors",
                     active
                       ? "bg-amber-100 dark:bg-amber-900/40"
-                      : "hover:bg-gray-50 dark:hover:bg-slate-900",
+                      : "hover:bg-gray-50 dark:hover:bg-white/5",
                     empty && "cursor-default",
                   )}
                   disabled={empty}
@@ -327,7 +327,7 @@ export default function BibleReader({
       {passage.verses.length > 0 && (
         <div
           className={clsx(
-            "z-30 flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-3 shadow-lg dark:border-slate-700 dark:bg-slate-900",
+            "z-30 flex flex-wrap items-center gap-2 rounded-2xl border bg-white p-3 shadow-lg dark:border-white/10 dark:bg-content1",
             inline
               ? "sticky bottom-0"
               : "fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+4.8rem)] mx-auto max-w-md md:max-w-xl lg:bottom-6 lg:left-60",

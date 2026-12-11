@@ -138,8 +138,8 @@ export default function MonthCalendar({
                 className={clsx(
                   "flex h-12 flex-col items-center justify-start gap-1 rounded-xl pt-1.5 transition-colors md:h-[4.5rem] lg:h-20",
                   isSelected
-                    ? "bg-[#005197] text-white dark:bg-blue-500"
-                    : "hover:bg-gray-100 dark:hover:bg-slate-800",
+                    ? "bg-primary text-white"
+                    : "hover:bg-gray-100 dark:hover:bg-white/5",
                 )}
                 type="button"
                 onClick={() => onSelectDate(key)}
@@ -149,7 +149,7 @@ export default function MonthCalendar({
                     "flex size-6 items-center justify-center rounded-full text-sm",
                     isToday &&
                       !isSelected &&
-                      "bg-blue-100 font-bold dark:bg-slate-700",
+                      "bg-blue-100 font-bold dark:bg-content3",
                     !isSelected &&
                       weekday === 0 &&
                       "text-rose-500 dark:text-rose-400",
@@ -184,7 +184,7 @@ export default function MonthCalendar({
                         "truncate rounded px-1 text-left text-[10px] leading-4",
                         isSelected
                           ? "bg-white/20 text-white"
-                          : "bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-gray-300",
+                          : "bg-gray-100 text-gray-600 dark:bg-content2 dark:text-gray-300",
                       )}
                     >
                       {e.title}
@@ -196,7 +196,7 @@ export default function MonthCalendar({
           })}
         </div>
 
-        <div className="mt-3 flex flex-wrap justify-center gap-3 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-slate-800">
+        <div className="mt-3 flex flex-wrap justify-center gap-3 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-white/10">
           {(Object.keys(categoryDotColor) as ScheduleItem["category"][]).map(
             (c) => (
               <span key={c} className="flex items-center gap-1">

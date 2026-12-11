@@ -119,12 +119,12 @@ export default function ChannelPage() {
         <div className="flex items-center gap-1">
           <Link
             aria-label="채널 목록으로"
-            className="p-1 -ml-1"
+            className="app-back-btn"
             href="/channel"
           >
             <ChevronLeftIcon className="size-5" />
           </Link>
-          <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+          <h1 className="app-nav-title">
             {channel.emoji} {channel.name}
           </h1>
         </div>

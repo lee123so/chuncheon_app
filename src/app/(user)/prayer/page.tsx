@@ -72,10 +72,10 @@ export default function PrayerPage() {
     <div className="pb-4">
       <header className="flex items-center justify-between py-2">
         <div className="flex items-center gap-1">
-          <Link aria-label="홈으로" className="p-1 -ml-1" href="/home">
+          <Link aria-label="홈으로" className="app-back-btn" href="/home">
             <ChevronLeftIcon className="size-5" />
           </Link>
-          <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+          <h1 className="app-nav-title">
             기도부탁
           </h1>
         </div>

@@ -53,7 +53,7 @@ export default function IosInstallBanner() {
       role="dialog"
       style={{ bottom: "calc(env(safe-area-inset-bottom) + 4.8rem)" }}
     >
-      <div className="relative rounded-xl bg-blue-500 p-4 pr-10 text-sm text-white shadow-lg">
+      <div className="relative rounded-xl bg-primary p-4 pr-10 text-sm text-white shadow-lg">
         <p className="font-bold">홈 화면에 앱을 추가해 보세요</p>
         <p className="mt-1 leading-relaxed">
           Safari 아래쪽의 공유 버튼을 누른 뒤 &quot;홈 화면에 추가&quot;를

@@ -193,7 +193,7 @@ export default function AttendancePage() {
             <Section>
               <Card className="w-full px-2">
                 <CardHeader className="pb-0">
-                  <p className="pt-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+                  <p className="pt-2 app-group-label">
                     최근 출석률
                   </p>
                 </CardHeader>
@@ -212,7 +212,7 @@ export default function AttendancePage() {
         </div>
 
         <Section>
-          <p className="py-2 text-sm font-semibold text-color_text_sub dark:text-color_light">
+          <p className="py-2 app-group-label">
             출석 기록
           </p>
           <Card className="w-full">

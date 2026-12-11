@@ -16,10 +16,10 @@ export default function BoardHeader({
   return (
     <header className="flex items-center justify-between gap-2 py-2">
       <div className="flex min-w-0 items-center gap-1">
-        <Link aria-label="뒤로" className="p-1 -ml-1" href={backHref}>
+        <Link aria-label="뒤로" className="app-back-btn" href={backHref}>
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <h1 className="truncate text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-nav-title">
           {title}
         </h1>
       </div>

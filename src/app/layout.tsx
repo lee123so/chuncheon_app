@@ -47,7 +47,7 @@ export const viewport: Viewport = {
   // 키보드가 올라오면 화면 높이를 줄여 입력창이 가려지지 않게
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: light)", color: "#F2F4F6" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };

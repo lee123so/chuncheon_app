@@ -34,10 +34,10 @@ export default function ChannelPostPage() {
   return (
     <div className="pb-4">
       <header className="flex items-center gap-1 py-2">
-        <Link aria-label="채널로" className="p-1 -ml-1" href={`/channel/${id}`}>
+        <Link aria-label="채널로" className="app-back-btn" href={`/channel/${id}`}>
           <ChevronLeftIcon className="size-5" />
         </Link>
-        <h1 className="text-lg font-bold text-[#005197] dark:text-blue-300">
+        <h1 className="app-nav-title">
           {channel ? `${channel.emoji} ${channel.name}` : "부서 채널"}
         </h1>
       </header>
