@@ -1,46 +1,20 @@
-import { Autoplay, Scrollbar, A11y } from "swiper/modules";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { ComponentType, ReactElement, ReactNode } from "react";
-import { SwiperProps } from "swiper/react";
-// Import Swiper styles
-import "swiper/css";
+"use client";
 
-interface CustomSliderProps<T> extends SwiperProps {
-  data: T[]; // 데이터 배열
-  direction?: "horizontal" | "vertical"; // 슬라이드 방향
-  slidesPerView?: number; // 한 번에 보여줄 슬라이드 수
-  spaceBetween?: number; // 슬라이드 간의 간격
-  autoplay?: boolean; // 자동 재생 여부
-  customClass?: string; // 사용자 정의 클래스
-  renderSlide: ComponentType<{ data: T }>; // 슬라이드 UI를 렌더링하는 함수
-}
+import type { CustomSliderProps } from "@/components/SwiperSlider";
 
-export default function CustomSlider<T>({
-  data,
-  direction,
-  slidesPerView,
-  spaceBetween,
-  autoplay = false,
-  customClass = "",
-  breakpoints,
-  renderSlide: RenderSlideComponent, // 슬라이드 UI를 외부에서 정의
-}: CustomSliderProps<T>) {
+import dynamic from "next/dynamic";
+import { ComponentType } from "react";
+
+// 슬라이더(swiper)는 용량이 커서 첫 화면을 먼저 띄운 뒤 따로 불러온다.
+const SwiperSlider = dynamic(() => import("@/components/SwiperSlider"), {
+  ssr: false,
+}) as ComponentType<CustomSliderProps<any>>;
+
+export default function CustomSlider<T>(props: CustomSliderProps<T>) {
+  // 세로 슬라이더는 높이가 정해져 있으니, 불러오는 동안에도 자리를 차지하게 한다.
   return (
-    <Swiper
-      modules={[Scrollbar, A11y, Autoplay]}
-      spaceBetween={spaceBetween}
-      direction={direction}
-      slidesPerView={slidesPerView}
-      breakpoints={breakpoints}
-      className={`w-full ${customClass}`}
-      autoplay={autoplay}
-      scrollbar={{ draggable: true }}
-    >
-      {data.map((item, index) => (
-        <SwiperSlide key={index}>
-          <RenderSlideComponent data={item} />
-        </SwiperSlide>
-      ))}
-    </Swiper>
+    <div className={props.direction === "vertical" ? props.customClass : ""}>
+      <SwiperSlider {...props} />
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 -- 춘천앱 Supabase 전체 설정 (자동 생성 파일: 직접 고치지 말고 각 파일을 고친 뒤 build-all.sh 실행)
 -- SQL Editor 에 통째로 붙여넣고 Run 하면 됩니다. 여러 번 실행해도 괜찮습니다.
--- 순서: members kakao board notices prayer channel carpool push roles manna comments
+-- 순서: members kakao board notices prayer channel carpool push roles manna comments verse
 
 -- ════════════════════════════════════════
 -- members.sql
@@ -786,6 +786,39 @@ create trigger channel_posts_delete_reactions
 
 
 -- ════════════════════════════════════════
+-- verse.sql
+-- ════════════════════════════════════════
+-- 푯대 말씀 (홈 맨 위 카드) — 관리자 화면 > 푯대 말씀 에서 바꿉니다.
+-- roles.sql(is_admin 함수)을 실행한 뒤에 실행하세요. 여러 번 실행해도 괜찮고, 바꿔 둔 말씀은 그대로 남습니다.
+
+-- 앱 전체에 하나뿐이라 id 가 1 인 한 줄만 둡니다.
+create table if not exists public.home_verse (
+  id smallint primary key default 1 check (id = 1),
+  content text not null check (char_length(btrim(content)) between 1 and 300),
+  reference text not null default '' check (char_length(reference) <= 50),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.home_verse (id, content, reference)
+values (1, E'여호와께서 너를 축복하시고\n지키시기 원하노라.', '민수기 6:24')
+on conflict (id) do nothing;
+
+alter table public.home_verse enable row level security;
+
+-- 읽기는 로그인한 회원, 고치기는 관리자만. (한 줄뿐이라 추가 · 삭제는 막아 둡니다)
+revoke all on public.home_verse from anon, authenticated;
+grant select, update on public.home_verse to authenticated;
+
+drop policy if exists "회원 푯대 말씀 읽기" on public.home_verse;
+create policy "회원 푯대 말씀 읽기" on public.home_verse
+  for select using (auth.uid() is not null);
+
+drop policy if exists "관리자 푯대 말씀 고치기" on public.home_verse;
+create policy "관리자 푯대 말씀 고치기" on public.home_verse
+  for update using (public.is_admin()) with check (public.is_admin());
+
+
+-- ════════════════════════════════════════
 -- admin.sql
 -- ════════════════════════════════════════
 -- 관리자 화면용 테이블 · 정책 · 함수
@@ -1469,7 +1502,8 @@ alter table public.note_shares enable row level security;
 
 drop policy if exists "노트 읽기" on public.notes;
 create policy "노트 읽기" on public.notes
-  for select to authenticated using (public.can_read_note(id));
+  -- 내 노트는 바로 판단해야 새 노트를 만들 때(insert ... returning) 막히지 않는다.
+  for select to authenticated using (owner_id = auth.uid() or public.can_read_note(id));
 drop policy if exists "내 노트 만들기" on public.notes;
 create policy "내 노트 만들기" on public.notes
   for insert to authenticated with check (owner_id = auth.uid());
@@ -1506,6 +1540,82 @@ $$;
 
 revoke execute on function public.note_share_members() from public, anon;
 grant execute on function public.note_share_members() to authenticated;
+
+
+-- ════════════════════════════════════════
+-- suggestions.sql
+-- ════════════════════════════════════════
+-- 건의사항 (suggestions.sql)
+-- members.sql · roles.sql 을 먼저 실행한 뒤에 실행하세요. 여러 번 실행해도 괜찮습니다.
+--
+-- 익명 건의는 "이름을 숨기는" 것이 아니라 작성자를 아예 저장하지 않습니다.
+--   - 익명이면 user_id 와 author 가 반드시 비어 있어야 저장됩니다. (아래 check 제약)
+--   - 시각까지 남기면 다른 기록과 맞춰 볼 수 있으므로 날짜만 저장합니다.
+--   - 저장은 submit_suggestion() 함수로만 합니다. 실명이면 이름을 회원 정보에서 가져와서
+--     다른 사람 이름으로 쓸 수 없습니다.
+-- 읽기: 관리자는 전부, 회원은 자기가 실명으로 쓴 것만.
+
+create table if not exists public.suggestions (
+  id uuid primary key default gen_random_uuid(),
+  content text not null check (char_length(content) between 1 and 1000),
+  is_anonymous boolean not null,
+  -- 실명 건의에만 채웁니다. (기본값으로 auth.uid() 를 넣지 마세요)
+  user_id uuid references auth.users (id) on delete set null,
+  author text check (char_length(author) between 1 and 20),
+  is_checked boolean not null default false,
+  created_on date not null default ((now() at time zone 'Asia/Seoul')::date),
+  constraint suggestions_anonymous_has_no_author
+    check (not is_anonymous or (user_id is null and author is null))
+);
+
+create index if not exists suggestions_created_on_idx
+  on public.suggestions (created_on desc);
+create index if not exists suggestions_user_idx
+  on public.suggestions (user_id);
+
+alter table public.suggestions enable row level security;
+
+-- 표에 직접 넣을 수는 없고, 고칠 수 있는 칸은 '확인함' 표시뿐입니다.
+revoke all on public.suggestions from public, anon, authenticated;
+grant select, delete on public.suggestions to authenticated;
+grant update (is_checked) on public.suggestions to authenticated;
+
+drop policy if exists "본인·관리자 건의 읽기" on public.suggestions;
+create policy "본인·관리자 건의 읽기" on public.suggestions
+  for select to authenticated using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "관리자 건의 확인 표시" on public.suggestions;
+create policy "관리자 건의 확인 표시" on public.suggestions
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "본인·관리자 건의 지우기" on public.suggestions;
+create policy "본인·관리자 건의 지우기" on public.suggestions
+  for delete to authenticated using (user_id = auth.uid() or public.is_admin());
+
+create or replace function public.submit_suggestion(body text, anonymous boolean)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  member_name text;
+begin
+  -- 가입한 회원인지만 확인하고, 익명이면 누구인지는 어디에도 남기지 않습니다.
+  select name into member_name from public.member_profiles where id = auth.uid();
+  if not found then
+    raise exception '회원만 건의를 보낼 수 있어요.';
+  end if;
+
+  if anonymous is false then
+    insert into public.suggestions (content, is_anonymous, user_id, author)
+    values (btrim(body), false, auth.uid(), member_name);
+  else
+    insert into public.suggestions (content, is_anonymous)
+    values (btrim(body), true);
+  end if;
+end;
+$$;
+
+revoke execute on function public.submit_suggestion(text, boolean) from public, anon;
+grant execute on function public.submit_suggestion(text, boolean) to authenticated;
 
 
 -- ════════════════════════════════════════

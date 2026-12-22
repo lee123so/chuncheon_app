@@ -20,6 +20,10 @@ export const SCHEDULE_CATEGORY_LIST: ScheduleCategory[] = [
   "모임",
 ];
 
+/** DB 에는 분류가 "예배"로 저장되어 있고(check 제약), 화면에는 "말씀"으로 보여 준다. */
+export const getScheduleCategoryLabel = (category: ScheduleCategory) =>
+  category === "예배" ? "말씀" : category;
+
 export type ScheduleEventRow = {
   id: string;
   title: string;

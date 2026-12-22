@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, CardBody, Spinner } from "@heroui/react";
@@ -9,9 +10,13 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { QrCheckInResult, checkInWithQrApi } from "@/apis/attendanceApi";
-import QrScanner from "@/components/attendance/QrScanner";
 import PageHeader from "@/components/common/PageHeader";
 import Section from "@/components/ui/Section";
+
+// QR 을 읽는 부품은 카메라를 켤 때만 불러온다.
+const QrScanner = dynamic(() => import("@/components/attendance/QrScanner"), {
+  ssr: false,
+});
 
 /**
  * QR 출석 화면.

@@ -325,7 +325,11 @@ const uploadImageApi = async (file: File) => {
     `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${path}`,
     {
       method: "POST",
-      headers: await getHeaders({ "Content-Type": "image/jpeg" }),
+      headers: await getHeaders({
+        "Content-Type": "image/jpeg",
+        // 파일 이름이 매번 새로 만들어져 내용이 바뀌지 않으므로 오래 저장해 둔다.
+        "Cache-Control": "max-age=31536000",
+      }),
       body: image,
     },
   );

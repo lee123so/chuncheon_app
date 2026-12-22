@@ -26,6 +26,7 @@ import {
   SCHEDULE_CATEGORY_LIST,
   ScheduleCategory,
   ScheduleEventRow,
+  getScheduleCategoryLabel,
 } from "@/apis/scheduleApi";
 import {
   AdminListState,
@@ -160,7 +161,7 @@ export default function AdminSchedulePage() {
                 isRequired
                 label="일정 이름"
                 maxLength={50}
-                placeholder="예: 주일예배"
+                placeholder="예: 주일 말씀"
                 value={form.title}
                 onValueChange={(title) => setForm({ ...form, title })}
               />
@@ -198,7 +199,9 @@ export default function AdminSchedulePage() {
                   }
                 >
                   {SCHEDULE_CATEGORY_LIST.map((category) => (
-                    <SelectItem key={category}>{category}</SelectItem>
+                    <SelectItem key={category}>
+                      {getScheduleCategoryLabel(category)}
+                    </SelectItem>
                   ))}
                 </Select>
               </div>
@@ -287,7 +290,7 @@ export default function AdminSchedulePage() {
                       {row.title}
                     </p>
                     <Chip size="sm" variant="flat">
-                      {row.category}
+                      {getScheduleCategoryLabel(row.category)}
                     </Chip>
                   </div>
                   <span className="text-xs text-gray-400">

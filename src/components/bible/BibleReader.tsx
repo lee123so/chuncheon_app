@@ -35,6 +35,20 @@ type Props = {
   inline?: boolean;
 };
 
+/** 가장 가까운, 스스로 스크롤되는 부모 */
+const findScrollParent = (element: HTMLElement) => {
+  let node = element.parentElement;
+
+  while (node && node !== document.body) {
+    const { overflowY } = getComputedStyle(node);
+
+    if (overflowY === "auto" || overflowY === "scroll") return node;
+    node = node.parentElement;
+  }
+
+  return null;
+};
+
 const isPlaceholder = (text: string) => /^\((없음|\d+절에 포함)\)$/.test(text);
 
 export default function BibleReader({
@@ -97,9 +111,24 @@ export default function BibleReader({
 
     scrollTarget.current = null;
     if (target) {
-      listRef.current
-        .querySelector(`[data-verse="${target}"]`)
-        ?.scrollIntoView({ block: "center" });
+      const element = listRef.current.querySelector<HTMLElement>(
+        `[data-verse="${target}"]`,
+      );
+      const scroller = inline ? findScrollParent(listRef.current) : null;
+
+      if (element && scroller) {
+        // 창 안에서는 그 창만 움직인다 (바깥 화면까지 같이 스크롤되지 않게)
+        const top =
+          element.getBoundingClientRect().top -
+          scroller.getBoundingClientRect().top +
+          scroller.scrollTop -
+          scroller.clientHeight / 2 +
+          element.offsetHeight / 2;
+
+        scroller.scrollTo({ top });
+      } else {
+        element?.scrollIntoView({ block: "center" });
+      }
     } else if (!inline) {
       window.scrollTo({ top: 0 });
     } else {

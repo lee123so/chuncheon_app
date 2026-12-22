@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button, Spinner } from "@heroui/react";
 import { PhotoIcon, PlusIcon } from "@heroicons/react/24/outline";
 
+import PhotoThumb from "@/components/board/PhotoThumb";
 import { PhotoAlbum, fetchAlbumListApi } from "@/apis/boardApi";
 import BoardHeader from "@/components/board/BoardHeader";
 import DemoModeNotice from "@/components/board/DemoModeNotice";
@@ -79,12 +80,11 @@ export default function AlbumListPage() {
         {albumList.map((album) => (
           <li key={album.id}>
             <Link className="block" href={`/board/albums/${album.id}`}>
-              <div className="aspect-square w-full overflow-hidden rounded-2xl bg-gray-100 dark:bg-content2">
+              <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-gray-100 dark:bg-content2">
                 {album.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <PhotoThumb
                     alt={album.title}
-                    className="h-full w-full object-cover"
+                    sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
                     src={album.coverUrl}
                   />
                 ) : (

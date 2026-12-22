@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Button,
@@ -8,16 +9,11 @@ import {
   CardBody,
   CardFooter,
   CardHeader,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
   Textarea,
 } from "@heroui/react";
 import { BookOpenIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 
 import PageHeader from "@/components/common/PageHeader";
-import BibleReader from "@/components/bible/BibleReader";
 import Section from "@/components/ui/Section";
 import { todayMeditation } from "@/data/sample";
 import {
@@ -31,7 +27,13 @@ import {
   getMannaTodayKey,
   saveTodayMannaApi,
 } from "@/apis/mannaApi";
-import { passageToText, takeMannaVerseDraft } from "@/apis/bibleApi";
+import { takeMannaVerseDraft } from "@/apis/bibleApi";
+
+// 성경 구절 창은 누를 때만 쓰므로 그때 불러온다.
+const VerseInsertModal = dynamic(
+  () => import("@/components/bible/VerseInsertModal"),
+  { ssr: false },
+);
 
 export default function BiblePage() {
   const [note, setNote] = useState("");
@@ -297,42 +299,13 @@ export default function BiblePage() {
         </div>
       </div>
 
-      <Modal
-        isOpen={verseModalOpen}
-        placement="center"
-        scrollBehavior="inside"
-        size="2xl"
-        onClose={() => setVerseModalOpen(false)}
-      >
-        <ModalContent>
-          <ModalHeader className="flex flex-col">
-            성경 구절 넣기
-            <span className="text-xs font-normal text-gray-400">
-              넣을 절을 눌러 고른 뒤 아래 버튼을 눌러 주세요.
-            </span>
-          </ModalHeader>
-          <ModalBody className="pb-0">
-            {verseModalOpen && (
-              <BibleReader
-                inline
-                renderActions={(passage) => (
-                  <Button
-                    color="primary"
-                    radius="full"
-                    size="sm"
-                    onPress={async () => {
-                      appendVerse(await passageToText(passage));
-                      setVerseModalOpen(false);
-                    }}
-                  >
-                    이 구절 넣기
-                  </Button>
-                )}
-              />
-            )}
-          </ModalBody>
-        </ModalContent>
-      </Modal>
+      {verseModalOpen && (
+        <VerseInsertModal
+          isOpen
+          onClose={() => setVerseModalOpen(false)}
+          onInsert={appendVerse}
+        />
+      )}
     </div>
   );
 }

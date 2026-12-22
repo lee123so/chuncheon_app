@@ -22,6 +22,11 @@ export const ADMIN_MENU_LIST = [
     description: "앱 전체 공지사항을 쓰고 고정하거나 지워요.",
   },
   {
+    href: "/admin/verse",
+    label: "푯대 말씀",
+    description: "홈 맨 위에 보이는 푯대 말씀을 바꿔요.",
+  },
+  {
     href: "/admin/schedule",
     label: "일정",
     description: "일정 탭 달력에 보이는 행사를 관리해요.",
@@ -35,6 +40,11 @@ export const ADMIN_MENU_LIST = [
     href: "/admin/prayer",
     label: "기도부탁",
     description: "기도부탁 글을 살피고 부적절한 글을 지워요.",
+  },
+  {
+    href: "/admin/suggestions",
+    label: "건의사항",
+    description: "회원들이 익명이나 실명으로 보낸 건의를 읽고 확인해요.",
   },
   {
     href: "/admin/albums",

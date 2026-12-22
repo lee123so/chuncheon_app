@@ -16,21 +16,36 @@ installDataCache();
 
 /** 화면에 들어온 뒤 이 시간 안에 새 내용이 오면 화면을 새로 그린다. */
 const REFRESH_WINDOW_MS = 6_000;
+/** 앱을 이만큼 뒤로 보내 두었다가 돌아오면 화면 내용을 새로 받는다. */
+const RESUME_REFRESH_MS = 20_000;
 
 /**
  * 캐시로 먼저 보여 준 화면에 새 내용이 도착하면 화면을 한 번 새로 그린다.
  * 단, 사람이 이미 뭔가를 만지거나(입력·탭·스크롤) 창을 띄워 둔 상태면 건드리지 않는다.
  * (그 경우 새 내용은 다음에 들어올 때 보인다)
+ *
+ * 앱을 뒤로 보냈다가(다른 앱을 쓰다가) 다시 앞으로 가져오면, 그동안 다른 사람이 바꾼 내용이
+ * 보이도록 지금 화면을 새로 그려 최신 내용을 받아 온다.
  */
 const useFreshDataKey = (pathname: string) => {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    const enteredAt = Date.now();
+    let enteredAt = Date.now();
     let touched = false;
+    let hiddenAt = 0;
     const markTouched = () => {
       // 화면에 들어온 직후의 이벤트(탭 버튼을 누른 손가락)는 무시한다.
       if (Date.now() - enteredAt > 300) touched = true;
+    };
+    const isTyping = () => {
+      const active = document.activeElement as HTMLElement | null;
+
+      return Boolean(
+        active &&
+          (active.isContentEditable ||
+            ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)),
+      );
     };
     const handleUpdate = () => {
       if (touched) return;
@@ -39,18 +54,35 @@ const useFreshDataKey = (pathname: string) => {
       if (document.querySelector('[role="dialog"]')) return;
       setRefreshKey((key) => key + 1);
     };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now();
+
+        return;
+      }
+      if (!hiddenAt || Date.now() - hiddenAt < RESUME_REFRESH_MS) return;
+      hiddenAt = 0;
+      // 글을 쓰던 중이거나 창을 띄워 둔 상태면 쓰던 내용이 날아가지 않게 그대로 둔다.
+      if (isTyping() || document.querySelector('[role="dialog"]')) return;
+      // 방금 들어온 화면처럼 다루어, 새 내용이 오면 한 번 더 바꿔 그릴 수 있게 한다.
+      enteredAt = Date.now();
+      touched = false;
+      setRefreshKey((key) => key + 1);
+    };
     const events = ["pointerdown", "keydown", "input"] as const;
 
     events.forEach((name) =>
       window.addEventListener(name, markTouched, { capture: true }),
     );
     window.addEventListener(DATA_CACHE_EVENT, handleUpdate);
+    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
       events.forEach((name) =>
         window.removeEventListener(name, markTouched, { capture: true }),
       );
       window.removeEventListener(DATA_CACHE_EVENT, handleUpdate);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [pathname]);
 
