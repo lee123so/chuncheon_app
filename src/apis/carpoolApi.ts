@@ -3,7 +3,7 @@ import { getAuthHeaders } from "@/apis/supabaseAuth";
  * 차량편성(카풀) API
  *
  * 관리자가 회원가입 때 받은 "차량 유무 · 몇인승" 정보를 보고 차량을 짜면,
- * 게시된 편성표를 모든 회원이 차량편성 탭에서 본다.
+ * 게시된 편성표를 모든 회원이 차량편성 화면에서 본다.
  *
  * NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY 가 설정되어 있으면
  * Supabase 의 carpool_plans 테이블에 저장하고(supabase/carpool.sql),
