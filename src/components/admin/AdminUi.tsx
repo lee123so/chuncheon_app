@@ -153,3 +153,7 @@ export function Notice({
 /** window.confirm 을 감싼다. (지우기 같은 되돌릴 수 없는 동작 전에) */
 export const confirmAction = (message: string) =>
   typeof window !== "undefined" && window.confirm(message);
+
+/** 주소의 ?name=값 을 읽는다. 브라우저에서만 되므로 useEffect 안에서 부른다. */
+export const getQueryParam = (name: string) =>
+  new URLSearchParams(window.location.search).get(name) ?? "";

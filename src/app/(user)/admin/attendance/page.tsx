@@ -2,15 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  Button,
-  Card,
-  CardBody,
-  Checkbox,
-  Chip,
-  Input,
-  Spinner,
-} from "@heroui/react";
+import { Button, Card, CardBody, Chip, Input, Spinner } from "@heroui/react";
 
 import {
   AdminMember,
@@ -19,10 +11,12 @@ import {
   adminSelect,
   adminUpdate,
   eq,
+  fetchAdminDepartmentListApi,
   fetchAdminMemberListApi,
   formatDate,
   getTodayKey,
 } from "@/apis/adminApi";
+import { DepartmentRow } from "@/apis/departmentApi";
 import {
   AdminListState,
   AdminTitle,
@@ -30,6 +24,7 @@ import {
   confirmAction,
   useAdminData,
 } from "@/components/admin/AdminUi";
+import AttendanceRoster from "@/components/admin/AttendanceRoster";
 
 type SessionRow = {
   id: string;
@@ -61,6 +56,10 @@ export default function AdminAttendancePage() {
     [],
   );
   const members = useAdminData<AdminMember[]>(fetchAdminMemberListApi, []);
+  const departments = useAdminData<DepartmentRow[]>(
+    fetchAdminDepartmentListApi,
+    [],
+  );
   const [form, setForm] = useState({ title: "주일 말씀", date: getTodayKey() });
   const [selectedId, setSelectedId] = useState("");
   const [recordList, setRecordList] = useState<RecordRow[]>([]);
@@ -69,8 +68,9 @@ export default function AdminAttendancePage() {
   const [actionError, setActionError] = useState("");
 
   const selected = data.find((session) => session.id === selectedId);
-  const recordByMember = useMemo(
-    () => new Map(recordList.map((record) => [record.member_id, record])),
+  const methodByMember = useMemo(
+    () =>
+      new Map(recordList.map((record) => [record.member_id, record.method])),
     [recordList],
   );
 
@@ -228,9 +228,7 @@ export default function AdminAttendancePage() {
           <Notice tone="error">{actionError}</Notice>
         </div>
 
-        <p className="pb-2 pt-5 app-group-label">
-          모임 목록
-        </p>
+        <p className="pb-2 pt-5 app-group-label">모임 목록</p>
         <AdminListState
           emptyText="아직 연 모임이 없어요."
           errorMessage={errorMessage}
@@ -312,47 +310,17 @@ export default function AdminAttendancePage() {
               description={`${formatDate(selected.session_date)} · ${recordList.length}명 출석 / 회원 ${members.data.length}명. 체크로 직접 고칠 수 있어요.`}
               title={selected.title}
             />
-            {isRecordLoading || members.isLoading ? (
+            {isRecordLoading || members.isLoading || departments.isLoading ? (
               <div className="flex justify-center py-10">
                 <Spinner size="sm" />
               </div>
             ) : (
-              <Card className="w-full">
-                <CardBody>
-                  {members.data.length === 0 && (
-                    <p className="py-6 text-center text-sm text-gray-400">
-                      가입한 회원이 없어요.
-                    </p>
-                  )}
-                  <ul className="grid gap-1 sm:grid-cols-2">
-                    {members.data.map((member) => {
-                      const record = recordByMember.get(member.id);
-
-                      return (
-                        <li key={member.id} className="py-1">
-                          <Checkbox
-                            isSelected={Boolean(record)}
-                            onValueChange={(isChecked) =>
-                              toggleMember(member.id, isChecked)
-                            }
-                          >
-                            <span className="text-sm">{member.name}</span>
-                            {record && (
-                              <span className="ml-1 text-[11px] text-gray-400">
-                                {record.method === "qr"
-                                  ? "QR"
-                                  : record.method === "self"
-                                    ? "본인 체크"
-                                    : "임원 체크"}
-                              </span>
-                            )}
-                          </Checkbox>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </CardBody>
-              </Card>
+              <AttendanceRoster
+                departmentList={departments.data}
+                memberList={members.data}
+                methodByMember={methodByMember}
+                onToggle={toggleMember}
+              />
             )}
           </>
         ) : (

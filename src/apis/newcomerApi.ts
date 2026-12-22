@@ -89,6 +89,12 @@ export type NewcomerRow = {
   updated_at: string;
 };
 
+/** 정착 전이고 다음 연락일이 오늘이거나 지났는지 */
+export const isContactDue = (row: NewcomerRow, today: string) =>
+  row.stage !== "settled" &&
+  Boolean(row.next_contact_date) &&
+  (row.next_contact_date as string) <= today;
+
 export type NewcomerInput = Omit<
   NewcomerRow,
   "id" | "created_at" | "updated_at"
