@@ -76,10 +76,16 @@ export default function LoginGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isPublic = isPublicPath(pathname);
   const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
+  const [needsProfile, setNeedsProfile] = useState(false);
   const refreshKey = useFreshDataKey(pathname);
 
   useEffect(() => {
-    const sync = () => setIsLoggedIn(Boolean(getSession()?.accessToken));
+    const sync = () => {
+      const session = getSession();
+
+      setIsLoggedIn(Boolean(session?.accessToken));
+      setNeedsProfile(Boolean(session?.needsProfile));
+    };
 
     sync();
 
@@ -95,11 +101,18 @@ export default function LoginGuard({ children }: { children: ReactNode }) {
     router.replace(`/auth/login?next=${encodeURIComponent(next)}`);
   }, [isLocked, pathname, router]);
 
+  // 카카오로 처음 들어온 회원은 인적사항을 먼저 적는다.
+  const isProfileMissing = !isPublic && isLoggedIn === true && needsProfile;
+
+  useEffect(() => {
+    if (isProfileMissing) router.replace("/auth/complete");
+  }, [isProfileMissing, router]);
+
   const page = <Fragment key={refreshKey}>{children}</Fragment>;
 
   if (!isSupabaseConnected || isPublic) return page;
 
-  if (!isLoggedIn) {
+  if (!isLoggedIn || isProfileMissing) {
     return (
       <div className="flex justify-center py-20">
         <Spinner

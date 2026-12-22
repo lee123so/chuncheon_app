@@ -106,7 +106,7 @@ const downloadCsv = (
       .map((id) => getGradeName(id))
       .filter(Boolean)
       .join(" · "),
-    m.email,
+    m.email ?? "",
     m.phone ?? "",
     m.birth_date ?? "",
     m.gender ? GENDER_LABEL[m.gender] : "",
@@ -162,7 +162,7 @@ export default function AdminMembersPage() {
             : member.department_id === departmentFilter)) &&
         (!word ||
           member.name.toLowerCase().includes(word) ||
-          member.email.toLowerCase().includes(word) ||
+          (member.email ?? "").toLowerCase().includes(word) ||
           (member.phone ?? "").includes(word)),
     );
   }, [data, keyword, filter, departmentFilter]);
@@ -371,7 +371,7 @@ export default function AdminMembersPage() {
                       )}
                     </div>
                     <span className="text-xs text-gray-400">
-                      {member.email}
+                      {member.email ?? "카카오 로그인"}
                     </span>
                   </td>
                   <td className="px-3 py-2">
@@ -517,7 +517,7 @@ export default function AdminMembersPage() {
               <ModalHeader className="flex flex-col">
                 {editing.name}
                 <span className="text-xs font-normal text-gray-400">
-                  {editing.email} · 마지막 로그인{" "}
+                  {editing.email ?? "카카오 로그인"} · 마지막 로그인{" "}
                   {formatDate(editing.last_sign_in_at)}
                 </span>
               </ModalHeader>

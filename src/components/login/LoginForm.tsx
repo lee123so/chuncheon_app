@@ -1,17 +1,50 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, Divider, Form, Input } from "@heroui/react";
 
+import {
+  fetchIsKakaoEnabledApi,
+  getSafeNext,
+  startKakaoLogin,
+} from "@/apis/kakaoAuthApi";
 import { isMemberConnected, loginApi } from "@/apis/memberApi";
+
+/** 관리자 화면 등에서 넘어왔으면 그 화면으로 돌려보낸다. */
+const getNextPath = () =>
+  getSafeNext(new URLSearchParams(window.location.search).get("next"));
 
 export default function LoginForm() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [isKakaoEnabled, setIsKakaoEnabled] = useState(false);
+  const [isKakaoLoading, setIsKakaoLoading] = useState(false);
+
+  useEffect(() => {
+    fetchIsKakaoEnabledApi().then(setIsKakaoEnabled);
+
+    // 카카오 화면에서 뒤로 가기로 돌아오면 멈춰 있던 버튼을 되살린다.
+    const handlePageShow = () => setIsKakaoLoading(false);
+
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
+
+  const handleKakaoLogin = async () => {
+    setIsKakaoLoading(true);
+    setErrorMessage("");
+    try {
+      await startKakaoLogin(getNextPath());
+    } catch {
+      setErrorMessage("카카오 로그인을 열지 못했어요.");
+      setIsKakaoLoading(false);
+    }
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -24,10 +57,7 @@ export default function LoginForm() {
         String(formData.get("email")),
         String(formData.get("password")),
       );
-      // 관리자 화면 등에서 넘어왔으면 그 화면으로 돌려보낸다. (같은 사이트 경로만)
-      const next = new URLSearchParams(window.location.search).get("next");
-
-      router.push(next?.startsWith("/") && !next.startsWith("//") ? next : "/home");
+      router.push(getNextPath());
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : "로그인하지 못했어요.",
@@ -87,15 +117,19 @@ export default function LoginForm() {
         </Button>
         <Button
           fullWidth
-          isDisabled
           className="bg-[#FEE500] font-semibold text-black/85"
+          isDisabled={!isKakaoEnabled}
+          isLoading={isKakaoLoading}
           radius="sm"
           size="lg"
           startContent={
-            <Image alt="" height={16} src="/kakao.svg" width={16} />
+            !isKakaoLoading && (
+              <Image alt="" height={16} src="/kakao.svg" width={16} />
+            )
           }
+          onPress={handleKakaoLogin}
         >
-          카카오 로그인 (준비 중)
+          {isKakaoEnabled ? "카카오 로그인" : "카카오 로그인 (준비 중)"}
         </Button>
       </div>
 

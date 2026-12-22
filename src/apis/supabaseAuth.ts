@@ -25,6 +25,8 @@ export type MemberSession = {
   expiresAt?: number;
   role?: MemberRole;
   isAdmin?: boolean;
+  /** 카카오로 처음 들어와 아직 인적사항을 적지 않았으면 true */
+  needsProfile?: boolean;
 };
 
 /** Supabase /auth/v1/token 응답 */
@@ -76,7 +78,8 @@ export const toSession = (
   base: Partial<MemberSession> = {},
 ): MemberSession => ({
   email: String(body.user?.email ?? base.email ?? ""),
-  name: String(body.user?.user_metadata?.name ?? base.name ?? ""),
+  // 카카오 회원의 user_metadata.name 은 별명이라, 이미 아는 이름이 있으면 그걸 쓴다.
+  name: String(base.name || body.user?.user_metadata?.name || ""),
   userId: body.user?.id ?? base.userId,
   accessToken: body.access_token,
   refreshToken: body.refresh_token,
@@ -85,6 +88,7 @@ export const toSession = (
     : Date.now() + (body.expires_in ?? 3600) * 1000,
   role: base.role,
   isAdmin: base.isAdmin,
+  needsProfile: base.needsProfile,
 });
 
 let refreshPromise: Promise<MemberSession | null> | null = null;

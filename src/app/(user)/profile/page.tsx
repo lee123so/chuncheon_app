@@ -19,6 +19,7 @@ import {
 } from "@/apis/supabaseAuth";
 
 import PageHeader from "@/components/common/PageHeader";
+import KakaoLinkRow from "@/components/login/KakaoLinkRow";
 import PushSettingCard from "@/components/PushSettingCard";
 import { ThemeSwitcher } from "@/components/ThemeSwitcher";
 import Section from "@/components/ui/Section";
@@ -174,10 +175,11 @@ export default function ProfilePage() {
                       </Link>
                     </li>
                   ))}
+                  {session && <KakaoLinkRow />}
                   {session && (
                     <li className="flex items-center justify-between py-3 text-sm">
                       <span className="text-gray-500">
-                        {session.email}
+                        {session.email || "카카오 로그인"}
                         {session.isAdmin && " · 관리자"}
                       </span>
                       <button
