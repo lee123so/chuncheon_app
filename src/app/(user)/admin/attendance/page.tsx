@@ -47,7 +47,7 @@ type RecordRow = {
   checked_at: string;
 };
 
-const QUICK_TITLE_LIST = ["주일예배", "수요예배", "토요교제", "정기 모임"];
+const QUICK_TITLE_LIST = ["주일 말씀", "수요 말씀", "토요교제", "정기 모임"];
 
 const loadSessionList = () =>
   adminSelect<SessionRow>(
@@ -61,7 +61,7 @@ export default function AdminAttendancePage() {
     [],
   );
   const members = useAdminData<AdminMember[]>(fetchAdminMemberListApi, []);
-  const [form, setForm] = useState({ title: "주일예배", date: getTodayKey() });
+  const [form, setForm] = useState({ title: "주일 말씀", date: getTodayKey() });
   const [selectedId, setSelectedId] = useState("");
   const [recordList, setRecordList] = useState<RecordRow[]>([]);
   const [isRecordLoading, setIsRecordLoading] = useState(false);

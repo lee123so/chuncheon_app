@@ -4,6 +4,7 @@ import { Button, Card, CardBody } from "@heroui/react";
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
 
+import { getScheduleCategoryLabel } from "@/apis/scheduleApi";
 import { ScheduleItem } from "@/data/sample";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -203,7 +204,7 @@ export default function MonthCalendar({
                 <span
                   className={clsx("size-2 rounded-full", categoryDotColor[c])}
                 />
-                {c}
+                {getScheduleCategoryLabel(c)}
               </span>
             ),
           )}

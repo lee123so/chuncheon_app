@@ -10,15 +10,15 @@ export type ScheduleItem = {
 
 export const scheduleList: ScheduleItem[] = [
   { date: "2026-12-12", time: "14:00", title: "토요교제", place: "청년회실", category: "교제" },
-  { date: "2026-12-13", time: "11:00", title: "주일예배", place: "본당", category: "예배" },
-  { date: "2026-12-16", time: "19:30", title: "수요예배", place: "본당", category: "예배" },
+  { date: "2026-12-13", time: "11:00", title: "주일 말씀", place: "본당", category: "예배" },
+  { date: "2026-12-16", time: "19:30", title: "수요 말씀", place: "본당", category: "예배" },
   { date: "2026-12-19", time: "10:00", title: "성탄 준비 봉사", place: "교육관", category: "봉사" },
-  { date: "2026-12-20", time: "11:00", title: "주일예배", place: "본당", category: "예배" },
+  { date: "2026-12-20", time: "11:00", title: "주일 말씀", place: "본당", category: "예배" },
   { date: "2026-12-24", time: "19:00", title: "성탄 전야 행사", place: "본당", category: "모임" },
-  { date: "2026-12-25", time: "11:00", title: "성탄 감사예배", place: "본당", category: "예배" },
+  { date: "2026-12-25", time: "11:00", title: "성탄 감사 말씀", place: "본당", category: "예배" },
   { date: "2026-12-27", time: "13:00", title: "청년회 정기 모임", place: "청년회실", category: "모임" },
-  { date: "2026-12-31", time: "22:00", title: "송구영신예배", place: "본당", category: "예배" },
-  { date: "2027-01-03", time: "11:00", title: "신년 주일예배", place: "본당", category: "예배" },
+  { date: "2026-12-31", time: "22:00", title: "송구영신 말씀", place: "본당", category: "예배" },
+  { date: "2027-01-03", time: "11:00", title: "신년 주일 말씀", place: "본당", category: "예배" },
   { date: "2027-01-10", time: "14:00", title: "신년 교제 모임", place: "교육관", category: "교제" },
 ];
 
@@ -29,12 +29,12 @@ export type AttendanceRecord = {
 };
 
 export const attendanceRecords: AttendanceRecord[] = [
-  { date: "2026-12-06", title: "주일예배", attended: true },
+  { date: "2026-12-06", title: "주일 말씀", attended: true },
   { date: "2026-12-05", title: "토요교제", attended: true },
-  { date: "2026-12-02", title: "수요예배", attended: false },
-  { date: "2026-11-29", title: "주일예배", attended: true },
+  { date: "2026-12-02", title: "수요 말씀", attended: false },
+  { date: "2026-11-29", title: "주일 말씀", attended: true },
   { date: "2026-11-28", title: "토요교제", attended: true },
-  { date: "2026-11-25", title: "수요예배", attended: true },
+  { date: "2026-11-25", title: "수요 말씀", attended: true },
 ];
 
 export const todayMeditation = {
@@ -88,7 +88,7 @@ export const noticeList: Notice[] = [
     id: "sample-2",
     title: "성탄 전야 행사 순서 및 준비 안내",
     content:
-      "12월 24일(목) 저녁 7시 본당에서 성탄 전야 행사가 있어요.\n\n- 18:00 리허설\n- 19:00 찬양과 경배\n- 19:40 청년회 특송\n- 20:10 성탄 축하 나눔\n\n특송 연습은 12월 20일(주일) 예배 후 교육관에서 진행합니다.",
+      "12월 24일(목) 저녁 7시 본당에서 성탄 전야 행사가 있어요.\n\n- 18:00 리허설\n- 19:00 찬양과 경배\n- 19:40 청년회 특송\n- 20:10 성탄 축하 나눔\n\n특송 연습은 12월 20일(주일) 말씀 후 교육관에서 진행합니다.",
     category: "행사",
     author: "회장단",
     isPinned: true,
@@ -106,9 +106,9 @@ export const noticeList: Notice[] = [
   },
   {
     id: "sample-4",
-    title: "송구영신예배 후 떡국 나눔",
+    title: "송구영신 말씀 후 떡국 나눔",
     content:
-      "12월 31일 송구영신예배 후 청년회실에서 떡국을 함께 나눠요.\n늦은 시간이니 귀가 방법을 미리 챙겨 주세요.",
+      "12월 31일 송구영신 말씀 후 청년회실에서 떡국을 함께 나눠요.\n늦은 시간이니 귀가 방법을 미리 챙겨 주세요.",
     category: "행사",
     author: "교제부",
     isPinned: false,
