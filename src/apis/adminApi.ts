@@ -152,7 +152,8 @@ export type MemberRole = "member" | "admin";
 
 export type AdminMember = {
   id: string;
-  email: string;
+  /** 카카오로만 가입했고 이메일 제공에 동의하지 않았으면 null */
+  email: string | null;
   name: string;
   phone: string | null;
   birth_date: string | null;

@@ -54,6 +54,21 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
 홈 화면 '이번 달 구원생월자' 위젯은 이름과 구원생일만 돌려주는 함수(`salvation_birthdays_of_month`)로 읽습니다.
 이미 `members.sql` 을 실행했다면 다시 한 번 실행하면 구원생일 칸과 함수가 추가됩니다.
 
+## 카카오 로그인 연결하기
+
+Supabase 에 카카오가 켜져 있으면 로그인 화면의 카카오 버튼이 저절로 켜지고, 꺼져 있으면 '준비 중'으로 보입니다. 환경변수는 필요 없어요.
+
+1. **SQL Editor** 에 `supabase/kakao.sql` 을 붙여넣고 **Run**. (`all.sql` 에도 들어 있어요)
+2. https://developers.kakao.com 에서 앱을 만들고, **앱 > 일반 > 비즈니스 정보** 에서 `개인 개발자 비즈 앱` 으로 전환합니다. (이메일 동의항목에 필요)
+3. **앱 > 플랫폼 키 > REST API 키** 에서 `카카오 로그인 리다이렉트 URI` 에 `https://<프로젝트 ref>.supabase.co/auth/v1/callback` 을 넣습니다.
+4. **카카오 로그인 > 사용 설정** 을 ON, **동의항목** 에서 닉네임 · 프로필 사진 · 카카오계정(이메일)을 설정합니다.
+5. Supabase **Authentication > Sign In / Providers > Kakao** 를 켜고 REST API 키와 클라이언트 시크릿을 넣습니다. `Allow users without an email` 도 켭니다.
+6. 같은 화면의 `Allow manual linking` 을 켭니다. (내 정보 > 카카오 로그인 > 연결하기에 필요)
+7. **Authentication > URL Configuration** 의 Site URL 을 앱 주소로, Redirect URLs 에 `앱 주소/**` 를 넣습니다.
+
+- 카카오로 처음 들어온 회원은 인적사항을 적어야 앱을 쓸 수 있습니다. (`/auth/complete`)
+- 이메일로 가입한 회원은 내 정보에서 카카오를 연결하면 원래 계정 그대로 카카오로 로그인할 수 있습니다.
+
 ## 기도부탁 게시판
 
 같은 Supabase 프로젝트의 **SQL Editor** 에 `supabase/prayer.sql` 내용을 붙여넣고 **Run** 하면 됩니다.

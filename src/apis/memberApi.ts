@@ -106,7 +106,9 @@ export const logout = async () => {
 };
 
 /** 로그인한 사람의 역할(관리자/일반)을 받아 온다. roles.sql 을 아직 안 돌렸으면 member. */
-const fetchMyRoleApi = async (accessToken: string): Promise<MemberRole> => {
+export const fetchMyRoleApi = async (
+  accessToken: string,
+): Promise<MemberRole> => {
   try {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/my_member_role`, {
       method: "POST",

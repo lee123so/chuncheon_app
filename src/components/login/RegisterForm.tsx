@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Button,
   Card,
@@ -15,6 +16,7 @@ import {
   SelectItem,
 } from "@heroui/react";
 
+import { completeMyProfileApi } from "@/apis/kakaoAuthApi";
 import {
   CAR_SEAT_OPTION_LIST,
   Gender,
@@ -59,7 +61,17 @@ function FormSection({
   );
 }
 
-export default function RegisterForm() {
+type RegisterFormProps = {
+  /**
+   * signup: 이메일 회원가입 (계정 + 인적사항)
+   * complete: 카카오로 이미 로그인한 회원이 인적사항만 채우기
+   */
+  mode?: "signup" | "complete";
+};
+
+export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
+  const router = useRouter();
+  const isSignUp = mode === "signup";
   const [password, setPassword] = useState("");
   const [passwordCheck, setPasswordCheck] = useState("");
   const [phone, setPhone] = useState("");
@@ -98,9 +110,7 @@ export default function RegisterForm() {
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const result = await signUpApi({
-        email: String(formData.get("email")),
-        password,
+      const profile = {
         name: String(formData.get("name")).trim(),
         phone,
         birthDate: String(formData.get("birthDate")),
@@ -109,6 +119,19 @@ export default function RegisterForm() {
         carSeats: hasCar === "yes" ? Number(carSeats) : null,
         maritalStatus,
         salvationDate: String(formData.get("salvationDate") ?? ""),
+      };
+
+      if (!isSignUp) {
+        await completeMyProfileApi(profile);
+        router.replace("/home");
+
+        return;
+      }
+
+      const result = await signUpApi({
+        email: String(formData.get("email")),
+        password,
+        ...profile,
       });
 
       setDoneMessage(
@@ -157,49 +180,51 @@ export default function RegisterForm() {
       validationBehavior="native"
       onSubmit={handleSubmit}
     >
-      <FormSection title="계정">
-        <Input
-          isRequired
-          autoComplete="email"
-          errorMessage="이메일 형식에 맞게 입력해주세요."
-          label="이메일"
-          labelPlacement="outside"
-          name="email"
-          placeholder="you@example.com"
-          radius="sm"
-          type="email"
-        />
-        <Input
-          isRequired
-          autoComplete="new-password"
-          description={`${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해주세요.`}
-          errorMessage={`${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해주세요.`}
-          label="비밀번호"
-          labelPlacement="outside"
-          maxLength={PASSWORD_MAX_LENGTH}
-          minLength={PASSWORD_MIN_LENGTH}
-          name="password"
-          placeholder="비밀번호"
-          radius="sm"
-          type="password"
-          value={password}
-          onValueChange={setPassword}
-        />
-        <Input
-          isRequired
-          autoComplete="new-password"
-          errorMessage="비밀번호가 일치하지 않아요."
-          isInvalid={isPasswordMismatch}
-          label="비밀번호 확인"
-          labelPlacement="outside"
-          name="passwordCheck"
-          placeholder="비밀번호를 한 번 더 입력해주세요"
-          radius="sm"
-          type="password"
-          value={passwordCheck}
-          onValueChange={setPasswordCheck}
-        />
-      </FormSection>
+      {isSignUp && (
+        <FormSection title="계정">
+          <Input
+            isRequired
+            autoComplete="email"
+            errorMessage="이메일 형식에 맞게 입력해주세요."
+            label="이메일"
+            labelPlacement="outside"
+            name="email"
+            placeholder="you@example.com"
+            radius="sm"
+            type="email"
+          />
+          <Input
+            isRequired
+            autoComplete="new-password"
+            description={`${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해주세요.`}
+            errorMessage={`${PASSWORD_MIN_LENGTH}~${PASSWORD_MAX_LENGTH}자로 입력해주세요.`}
+            label="비밀번호"
+            labelPlacement="outside"
+            maxLength={PASSWORD_MAX_LENGTH}
+            minLength={PASSWORD_MIN_LENGTH}
+            name="password"
+            placeholder="비밀번호"
+            radius="sm"
+            type="password"
+            value={password}
+            onValueChange={setPassword}
+          />
+          <Input
+            isRequired
+            autoComplete="new-password"
+            errorMessage="비밀번호가 일치하지 않아요."
+            isInvalid={isPasswordMismatch}
+            label="비밀번호 확인"
+            labelPlacement="outside"
+            name="passwordCheck"
+            placeholder="비밀번호를 한 번 더 입력해주세요"
+            radius="sm"
+            type="password"
+            value={passwordCheck}
+            onValueChange={setPasswordCheck}
+          />
+        </FormSection>
+      )}
 
       <FormSection title="기본 정보">
         <Input
@@ -346,7 +371,7 @@ export default function RegisterForm() {
         size="lg"
         type="submit"
       >
-        가입하기
+        {isSignUp ? "가입하기" : "저장하고 시작하기"}
       </Button>
 
       {!isMemberConnected && (
