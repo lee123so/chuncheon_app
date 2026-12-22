@@ -10,6 +10,7 @@ import {
   PencilSquareIcon,
   PhotoIcon,
 } from "@heroicons/react/24/outline";
+import { LightBulbIcon } from "@heroicons/react/24/solid";
 
 import {
   BookIcon,
@@ -29,6 +30,11 @@ const navItems = [
   { href: "/carpool", icon: <CarIcon />, label: "차량" },
   { href: "/attendance", icon: <CheckIcon />, label: "출석" },
   { href: "/bible", icon: <BookIcon />, label: "만나" },
+  {
+    href: "/suggestion",
+    icon: <LightBulbIcon className="size-6" />,
+    label: "건의",
+  },
   { href: "/profile", icon: <UserIcon />, label: "내정보" },
 ];
 
