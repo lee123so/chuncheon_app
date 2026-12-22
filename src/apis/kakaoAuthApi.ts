@@ -10,17 +10,15 @@
  */
 
 import {
-  MemberProfile,
   fetchMyRoleApi,
+  fetchSavedProfileApi,
   isMemberConnected,
 } from "@/apis/memberApi";
 import {
-  MemberSession,
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
   TokenResponse,
   getAuthHeaders,
-  getSession,
   setSession,
   toSession,
 } from "@/apis/supabaseAuth";
@@ -187,7 +185,7 @@ export const finishKakaoLoginApi = async (
   const body: TokenResponse = await response.json();
   const [role, profile] = await Promise.all([
     fetchMyRoleApi(body.access_token),
-    fetchSavedProfile(body),
+    fetchSavedProfileApi(body),
   ]);
   // 회원가입 양식에서 꼭 받는 전화번호가 없으면 아직 인적사항을 적지 않은 회원이다.
   const needsProfile = Boolean(profile && !profile.phone);
@@ -205,29 +203,6 @@ export const finishKakaoLoginApi = async (
   return { mode: pending.mode, next: getSafeNext(pending.next), needsProfile };
 };
 
-const fetchSavedProfile = async (
-  body: TokenResponse,
-): Promise<{ name: string; phone: string | null } | null> => {
-  try {
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/member_profiles?select=name,phone&id=eq.${body.user?.id}`,
-      {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${body.access_token}`,
-        },
-        cache: "no-store",
-      },
-    );
-
-    if (!response.ok) return null;
-
-    return (await response.json())[0] ?? null;
-  } catch {
-    return null;
-  }
-};
-
 /**
  * 이메일 회원이 실수로 만든 빈 카카오 계정을 지운다. (supabase/kakao.sql)
  * 지워야 나중에 원래 계정에 카카오를 연결할 수 있다. 실패해도 로그인에는 지장이 없다.
@@ -238,45 +213,4 @@ export const discardEmptyKakaoAccountApi = async () => {
     headers: await getAuthHeaders({ "Content-Type": "application/json" }),
     body: "{}",
   }).catch(() => undefined);
-};
-
-/** 카카오로 처음 들어온 회원의 인적사항을 저장한다. */
-export const completeMyProfileApi = async (
-  profile: MemberProfile,
-): Promise<MemberSession> => {
-  const headers = await getAuthHeaders({
-    "Content-Type": "application/json",
-    Prefer: "return=representation",
-  });
-  const session = getSession();
-
-  if (!session?.userId) throw new Error("먼저 로그인해주세요.");
-
-  const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/member_profiles?id=eq.${session.userId}`,
-    {
-      method: "PATCH",
-      headers,
-      body: JSON.stringify({
-        name: profile.name,
-        phone: profile.phone,
-        birth_date: profile.birthDate,
-        gender: profile.gender,
-        has_car: profile.hasCar,
-        car_seats: profile.carSeats,
-        marital_status: profile.maritalStatus,
-        salvation_date: profile.salvationDate || null,
-      }),
-    },
-  );
-
-  if (!response.ok || (await response.json()).length === 0) {
-    throw new Error("인적사항을 저장하지 못했어요. 다시 시도해주세요.");
-  }
-
-  const next = { ...session, name: profile.name, needsProfile: false };
-
-  setSession(next);
-
-  return next;
 };

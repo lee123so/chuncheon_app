@@ -16,17 +16,18 @@ import {
   SelectItem,
 } from "@heroui/react";
 
-import { completeMyProfileApi } from "@/apis/kakaoAuthApi";
 import {
   CAR_SEAT_OPTION_LIST,
+  EditableProfile,
   Gender,
   MaritalStatus,
+  MemberProfile,
   isMemberConnected,
   signUpApi,
+  updateMyProfileApi,
 } from "@/apis/memberApi";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/apis/passwordApi";
 
-const PASSWORD_MIN_LENGTH = 6;
-const PASSWORD_MAX_LENGTH = 20;
 const MAX_CAR_SEATS = 12;
 
 /** 숫자만 남기고 010-0000-0000 모양으로 맞춘다. */
@@ -65,20 +66,53 @@ type RegisterFormProps = {
   /**
    * signup: 이메일 회원가입 (계정 + 인적사항)
    * complete: 카카오로 이미 로그인한 회원이 인적사항만 채우기
+   * edit: 내 정보에서 인적사항 고치기 (initialProfile 이 필요하다)
    */
-  mode?: "signup" | "complete";
+  mode?: "signup" | "complete" | "edit";
+  initialProfile?: EditableProfile;
 };
 
-export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
+const SUBMIT_LABEL = {
+  signup: "가입하기",
+  complete: "저장하고 시작하기",
+  edit: "저장하기",
+};
+
+/** 처음 값에서 달라진 칸만 고른다. 그사이 관리자가 고친 다른 칸을 덮어쓰지 않게 한다. */
+const getChangedProfile = (
+  profile: MemberProfile,
+  initialProfile?: EditableProfile,
+): Partial<MemberProfile> =>
+  Object.fromEntries(
+    Object.entries(profile).filter(
+      ([key, value]) => value !== initialProfile?.[key as keyof MemberProfile],
+    ),
+  );
+
+export default function RegisterForm({
+  mode = "signup",
+  initialProfile,
+}: RegisterFormProps) {
   const router = useRouter();
   const isSignUp = mode === "signup";
+  const isEdit = mode === "edit";
   const [password, setPassword] = useState("");
   const [passwordCheck, setPasswordCheck] = useState("");
-  const [phone, setPhone] = useState("");
-  const [gender, setGender] = useState<Gender | "">("");
-  const [hasCar, setHasCar] = useState<"yes" | "no" | "">("");
-  const [carSeats, setCarSeats] = useState("");
-  const [maritalStatus, setMaritalStatus] = useState<MaritalStatus | "">("");
+  const [phone, setPhone] = useState(
+    getFormattedPhone(initialProfile?.phone ?? ""),
+  );
+  const [gender, setGender] = useState<Gender | "">(
+    initialProfile?.gender ?? "",
+  );
+  const [hasCar, setHasCar] = useState<"yes" | "no" | "">(
+    initialProfile ? (initialProfile.hasCar ? "yes" : "no") : "",
+  );
+  const [carSeats, setCarSeats] = useState(
+    String(initialProfile?.carSeats ?? ""),
+  );
+  const [maritalStatus, setMaritalStatus] = useState<MaritalStatus | "">(
+    initialProfile?.maritalStatus ?? "",
+  );
   const [isAgreed, setIsAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -110,7 +144,7 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
     setIsLoading(true);
     setErrorMessage("");
     try {
-      const profile = {
+      const profile: MemberProfile = {
         name: String(formData.get("name")).trim(),
         phone,
         birthDate: String(formData.get("birthDate")),
@@ -122,8 +156,10 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
       };
 
       if (!isSignUp) {
-        await completeMyProfileApi(profile);
-        router.replace("/home");
+        const patch = getChangedProfile(profile, initialProfile);
+
+        if (Object.keys(patch).length > 0) await updateMyProfileApi(patch);
+        router.replace(isEdit ? "/profile" : "/home");
 
         return;
       }
@@ -141,12 +177,23 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
       );
     } catch (error) {
       setErrorMessage(
-        error instanceof Error ? error.message : "가입하지 못했어요.",
+        error instanceof Error
+          ? error.message
+          : isSignUp
+            ? "가입하지 못했어요."
+            : "저장하지 못했어요.",
       );
     } finally {
       setIsLoading(false);
     }
   };
+
+  // 관리자가 목록에 없는 인승으로 저장해 두었으면 그 값도 고를 수 있게 한다.
+  const savedSeats = initialProfile?.carSeats;
+  const seatOptionList: number[] =
+    !savedSeats || CAR_SEAT_OPTION_LIST.some((seats) => seats === savedSeats)
+      ? [...CAR_SEAT_OPTION_LIST]
+      : [...CAR_SEAT_OPTION_LIST, savedSeats].sort((a, b) => a - b);
 
   if (doneMessage) {
     return (
@@ -230,6 +277,7 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
         <Input
           isRequired
           autoComplete="name"
+          defaultValue={initialProfile?.name}
           description="교회에서 부르는 이름 그대로 적어주세요."
           label="이름"
           labelPlacement="outside"
@@ -254,6 +302,7 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
         />
         <Input
           isRequired
+          defaultValue={initialProfile?.birthDate}
           label="생년월일"
           labelPlacement="outside"
           max={new Date().toISOString().slice(0, 10)}
@@ -263,6 +312,7 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
           type="date"
         />
         <Input
+          defaultValue={initialProfile?.salvationDate}
           description="모르면 비워 두셔도 돼요. 홈 화면 구원생월자에 이름이 나와요."
           label="구원생일"
           labelPlacement="outside"
@@ -311,13 +361,15 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
             label="몇 인승인가요?"
             labelPlacement="outside"
             placeholder="인승을 골라주세요"
+            // 화면 아래쪽에서 열 때 화면이 살짝 밀리면서 바로 닫히지 않게 한다.
+            popoverProps={{ shouldCloseOnScroll: false }}
             radius="sm"
             selectedKeys={carSeats ? [carSeats] : []}
             onSelectionChange={(keys) =>
               setCarSeats(String(Array.from(keys)[0] ?? ""))
             }
           >
-            {CAR_SEAT_OPTION_LIST.map((seats) => (
+            {seatOptionList.map((seats) => (
               <SelectItem key={String(seats)}>{getSeatLabel(seats)}</SelectItem>
             ))}
           </Select>
@@ -341,19 +393,30 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
       </FormSection>
 
       <div className="w-full rounded-large bg-white/70 p-4 text-xs leading-relaxed text-zinc-500 dark:bg-zinc-900/60 dark:text-zinc-400">
-        입력한 정보는 청년회 연락과 행사 준비에만 쓰여요. 이름과 구원생일은 홈
-        화면 구원생월자에 보이고, 나머지는 본인만 볼 수 있어요.
-        <Checkbox
-          isRequired
-          className="mt-2 block"
-          isSelected={isAgreed}
-          size="sm"
-          onValueChange={setIsAgreed}
-        >
-          <span className="text-sm text-zinc-700 dark:text-zinc-200">
-            개인정보 수집·이용에 동의해요
-          </span>
-        </Checkbox>
+        <p>입력한 정보는 청년회 연락과 행사 준비에만 쓰여요.</p>
+        <ul className="mt-1 list-disc pl-4">
+          <li>
+            이름, 구원생일, 차량 정보는 구원생월자와 차량 편성에 쓰여서 다른
+            회원도 볼 수 있어요.
+          </li>
+          <li>
+            휴대폰 번호, 생년월일, 성별, 결혼 여부는 본인과 관리자만 볼 수
+            있어요.
+          </li>
+        </ul>
+        {!isEdit && (
+          <Checkbox
+            isRequired
+            className="mt-2 block"
+            isSelected={isAgreed}
+            size="sm"
+            onValueChange={setIsAgreed}
+          >
+            <span className="text-sm text-zinc-700 dark:text-zinc-200">
+              개인정보 수집·이용에 동의해요
+            </span>
+          </Checkbox>
+        )}
       </div>
 
       {errorMessage && (
@@ -365,13 +428,13 @@ export default function RegisterForm({ mode = "signup" }: RegisterFormProps) {
       <Button
         fullWidth
         color="primary"
-        isDisabled={!isAgreed}
+        isDisabled={!isEdit && !isAgreed}
         isLoading={isLoading}
         radius="sm"
         size="lg"
         type="submit"
       >
-        {isSignUp ? "가입하기" : "저장하고 시작하기"}
+        {SUBMIT_LABEL[mode]}
       </Button>
 
       {!isMemberConnected && (

@@ -103,7 +103,7 @@ export default function ProfilePage() {
                   name={displayName}
                   size="lg"
                 />
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="text-lg font-bold text-gray-800 dark:text-gray-50">
                     {displayName} {myProfile?.title}
                   </p>
@@ -111,6 +111,14 @@ export default function ProfilePage() {
                     {[departmentName, joinedAt].filter(Boolean).join(" · ")}
                   </span>
                 </div>
+                {session && (
+                  <Link
+                    className="shrink-0 rounded-full bg-primary/10 px-4 py-2 text-sm font-semibold text-primary dark:bg-white/10 dark:text-white"
+                    href="/profile/edit"
+                  >
+                    수정
+                  </Link>
+                )}
               </CardBody>
             </Card>
           </Section>
