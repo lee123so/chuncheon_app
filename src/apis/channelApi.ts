@@ -1,3 +1,8 @@
+import {
+  deletePostRowApi,
+  isMyPost,
+  updatePostRowApi,
+} from "@/apis/postEditApi";
 import { getAuthHeaders, requireLogin } from "@/apis/supabaseAuth";
 /**
  * 부서 채널 API (채널 공지 + 게시물)
@@ -37,6 +42,7 @@ type ChannelPostRow = {
   content: string | null;
   author: string;
   created_at: string;
+  user_id: string | null;
 };
 
 /** 로그인했으면 그 토큰으로 요청한다. (Supabase 정책이 작성자·관리자를 이 토큰으로 판단) */
@@ -50,9 +56,10 @@ const toChannelPost = (row: ChannelPostRow): ChannelPost => ({
   content: row.content ?? "",
   author: row.author,
   createdAt: row.created_at,
+  isMine: isMyPost(row.user_id),
 });
 
-const getLocalPostList = (): ChannelPost[] => {
+const readLocalPostList = (): ChannelPost[] => {
   if (typeof window === "undefined") return [];
   const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
 
@@ -63,6 +70,9 @@ const getLocalPostList = (): ChannelPost[] => {
     return sampleChannelPostList;
   }
 };
+
+const getLocalPostList = (): ChannelPost[] =>
+  readLocalPostList().map((post) => ({ ...post, isMine: true }));
 
 const setLocalPostList = (postList: ChannelPost[]) => {
   localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(postList));
@@ -133,6 +143,7 @@ export const createChannelPostApi = async ({
       content,
       author,
       createdAt: new Date().toISOString(),
+      isMine: true,
     };
 
     try {
@@ -159,4 +170,31 @@ export const createChannelPostApi = async ({
   const rowList: ChannelPostRow[] = await response.json();
 
   return toChannelPost(rowList[0]);
+};
+
+export const updateChannelPostApi = async (
+  id: string,
+  body: Pick<NewChannelPost, "title" | "content" | "author">,
+): Promise<void> => {
+  if (!isChannelConnected) {
+    setLocalPostList(
+      getLocalPostList().map((post) =>
+        post.id === id ? { ...post, ...body } : post,
+      ),
+    );
+
+    return;
+  }
+
+  await updatePostRowApi(TABLE_NAME, id, body);
+};
+
+export const deleteChannelPostApi = async (id: string): Promise<void> => {
+  if (!isChannelConnected) {
+    setLocalPostList(getLocalPostList().filter((post) => post.id !== id));
+
+    return;
+  }
+
+  await deletePostRowApi(TABLE_NAME, id);
 };

@@ -55,11 +55,17 @@ ORDER="members kakao board notices prayer channel carpool push roles manna comme
     cat suggestions.sql
     echo
   fi
-  # 회원 전용 잠금은 모든 테이블이 만들어진 뒤 마지막에 돌린다.
+  # 회원 전용 잠금은 모든 테이블이 만들어진 뒤 돌리고, 기도부탁·채널·사진 정책을 바꾸는 post_edit.sql 을 맨 끝에 돌린다.
   echo
   echo "-- ════════════════════════════════════════"
   echo "-- members_only.sql"
   echo "-- ════════════════════════════════════════"
   cat members_only.sql
+  echo
+  echo
+  echo "-- ════════════════════════════════════════"
+  echo "-- post_edit.sql"
+  echo "-- ════════════════════════════════════════"
+  cat post_edit.sql
   echo
 } > all.sql

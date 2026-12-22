@@ -10,13 +10,13 @@ import { CameraIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import {
   AUTHOR_STORAGE_KEY,
   ETC_ALBUM_ID,
+  PHOTO_CAPTION_MAX_LENGTH,
   PhotoAlbum,
   createPhotoListApi,
   fetchAlbumApi,
 } from "@/apis/boardApi";
 import BoardHeader from "@/components/board/BoardHeader";
 
-const CAPTION_MAX_LENGTH = 1000;
 const MAX_FILE_COUNT = 30;
 
 type SelectedPhoto = { file: File; previewUrl: string };
@@ -172,7 +172,7 @@ function PhotoUploadForm() {
       />
       <Textarea
         label="설명"
-        maxLength={CAPTION_MAX_LENGTH}
+        maxLength={PHOTO_CAPTION_MAX_LENGTH}
         minRows={3}
         placeholder="사진에 대해 이야기해 주세요. (선택)"
         value={caption}

@@ -5,14 +5,13 @@ import { Button, Card, CardBody, Spinner } from "@heroui/react";
 import { TrashIcon } from "@heroicons/react/24/outline";
 
 import {
-  SUPABASE_URL,
   adminDelete,
   adminSelect,
   eq,
   formatDate,
 } from "@/apis/adminApi";
+import { deletePhotoFileApi } from "@/apis/boardApi";
 import PhotoThumb from "@/components/board/PhotoThumb";
-import { getAuthHeaders } from "@/apis/supabaseAuth";
 import {
   AdminListState,
   AdminTitle,
@@ -40,29 +39,12 @@ type PhotoRow = {
 
 /** 앨범에 속하지 않은 사진 묶음 */
 const ETC_ID = "etc";
-const BUCKET = "board-photos";
 
 const loadAlbumList = () =>
   adminSelect<AlbumRow>(
     "photo_albums",
     "select=*,photo_posts(count)&order=created_at.desc",
   );
-
-/** 저장소의 사진 파일도 지운다. 실패해도 게시글은 이미 지워졌으니 넘어간다. */
-const deleteStorageFile = async (imageUrl: string) => {
-  const marker = `/storage/v1/object/public/${BUCKET}/`;
-  const index = imageUrl.indexOf(marker);
-
-  if (index < 0) return;
-  try {
-    await fetch(
-      `${SUPABASE_URL}/storage/v1/object/${BUCKET}/${imageUrl.slice(index + marker.length)}`,
-      { method: "DELETE", headers: await getAuthHeaders() },
-    );
-  } catch {
-    // 파일이 남아도 화면에는 보이지 않는다.
-  }
-};
 
 export default function AdminAlbumsPage() {
   const { data, isLoading, errorMessage, reload } = useAdminData<AlbumRow[]>(
@@ -96,7 +78,7 @@ export default function AdminAlbumsPage() {
     setActionError("");
     try {
       await adminDelete("photo_posts", eq("id", photo.id));
-      await deleteStorageFile(photo.image_url);
+      await deletePhotoFileApi(photo.image_url);
       setPhotoList((list) => list.filter((item) => item.id !== photo.id));
       setMessage("사진을 지웠어요.");
       reload();
@@ -124,7 +106,7 @@ export default function AdminAlbumsPage() {
 
       await adminDelete("photo_posts", eq("album_id", album.id));
       await Promise.all(
-        albumPhotoList.map((photo) => deleteStorageFile(photo.image_url)),
+        albumPhotoList.map((photo) => deletePhotoFileApi(photo.image_url)),
       );
       await adminDelete("photo_albums", eq("id", album.id));
       setSelectedId("");

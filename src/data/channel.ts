@@ -20,6 +20,8 @@ export type ChannelPost = {
   content: string;
   author: string;
   createdAt: string;
+  /** 내가 쓴 글인지 (수정 · 삭제 버튼) */
+  isMine?: boolean;
 };
 
 export const channelList: Channel[] = [

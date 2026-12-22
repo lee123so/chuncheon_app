@@ -13,8 +13,10 @@ import { HeartIcon as HeartSolidIcon } from "@heroicons/react/24/solid";
 import clsx from "clsx";
 
 import { getRelativeTime } from "@/apis/boardApi";
+import { canDeletePost } from "@/apis/postEditApi";
 import {
   PrayerRequest,
+  deletePrayerApi,
   fetchPrayerListApi,
   getDisplayAuthor,
   getPrayedIdList,
@@ -22,6 +24,7 @@ import {
   togglePrayApi,
 } from "@/apis/prayerApi";
 import { fetchCommentCountMapApi } from "@/apis/commentApi";
+import PostOwnerActions from "@/components/common/PostOwnerActions";
 import { CommentSection } from "@/components/common/PostReactions";
 
 export default function PrayerPage() {
@@ -66,6 +69,11 @@ export default function PrayerPage() {
     } finally {
       setPendingId("");
     }
+  };
+
+  const handleDelete = async (prayer: PrayerRequest) => {
+    await deletePrayerApi(prayer.id);
+    setPrayerList((list) => list.filter((item) => item.id !== prayer.id));
   };
 
   return (
@@ -174,8 +182,28 @@ export default function PrayerPage() {
                       </Button>
                     </div>
                   </div>
+                  {canDeletePost(prayer.isMine) && (
+                    <div className="-my-1 flex items-center justify-between">
+                      <p className="text-xs text-default-500">
+                        {prayer.isMine && "내가 올린 글"}
+                      </p>
+                      <PostOwnerActions
+                        canDelete
+                        canEdit={prayer.isMine}
+                        editHref={`/prayer/write?edit=${prayer.id}`}
+                        label="글"
+                        onDelete={() => handleDelete(prayer)}
+                      />
+                    </div>
+                  )}
                   {isCommentOpen && (
                     <div className="border-t border-default-200 pt-3">
+                      {prayer.isMine && prayer.isAnonymous && (
+                        <p className="mb-3 text-xs text-default-500">
+                          댓글에는 내 이름이 보여요. 익명으로 두려면 댓글을 남기지
+                          마세요.
+                        </p>
+                      )}
                       <CommentSection
                         targetId={prayer.id}
                         targetType="prayer"
