@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import PhotoThumb from "@/components/board/PhotoThumb";
+
 export type ImageCardData = {
   title: string;
   img: string;
@@ -11,12 +13,10 @@ export type ImageCardData = {
 export default function ImageCard({ data }: { data: ImageCardData }) {
   const content = (
     <>
-      <div className="aspect-[4/3] w-full overflow-hidden bg-content2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-content2">
+        <PhotoThumb
           alt={data.title}
-          className="size-full object-cover"
-          loading="lazy"
+          sizes="(min-width: 768px) 33vw, 50vw"
           src={data.img}
         />
       </div>

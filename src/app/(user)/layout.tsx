@@ -6,6 +6,7 @@ import BottomNav from "@/components/common/NavBar";
 import IosInstallBanner from "@/components/common/IosInstallBanner";
 import LoginGuard from "@/components/common/LoginGuard";
 import NativeGestures from "@/components/common/NativeGestures";
+import ServiceWorkerRegister from "@/components/common/ServiceWorkerRegister";
 
 export default function RootLayout({
   children,
@@ -21,6 +22,7 @@ export default function RootLayout({
       <div className="relative mx-auto min-h-dvh w-full min-w-0 max-w-md p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
         {/* 당겨서 새로고침 · 밀어서 뒤로 가기 */}
         <NativeGestures />
+        <ServiceWorkerRegister />
         {/* 아이폰 상태 표시줄(시계 · 배터리) 뒤로 글이 비쳐 보이지 않게 가린다 */}
         <div
           aria-hidden
