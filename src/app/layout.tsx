@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import "@/styles/pretendard/pretendard.css";
 import "@/styles/globals.css";
 import { Providers } from "./providers";
 
@@ -52,6 +53,9 @@ export const viewport: Viewport = {
   ],
 };
 
+// 데이터 서버 주소. 첫 요청을 기다리지 않게 미리 연결해 둔다.
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
 export default function RootLayout({
   children,
 }: {
@@ -66,6 +70,9 @@ export default function RootLayout({
           href="/manifest.json"
           rel="manifest"
         />
+        {SUPABASE_URL && (
+          <link crossOrigin="anonymous" href={SUPABASE_URL} rel="preconnect" />
+        )}
       </head>
       <body className="font-pretendard text-foreground bg-background">
         <Providers>{children}</Providers>

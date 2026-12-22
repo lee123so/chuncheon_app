@@ -11,6 +11,7 @@ import {
   eq,
   formatDate,
 } from "@/apis/adminApi";
+import PhotoThumb from "@/components/board/PhotoThumb";
 import { getAuthHeaders } from "@/apis/supabaseAuth";
 import {
   AdminListState,
@@ -220,12 +221,9 @@ export default function AdminAlbumsPage() {
                   key={photo.id}
                   className="group relative aspect-square overflow-hidden rounded-xl bg-gray-100 dark:bg-content2"
                 >
-                  {/* 외부 저장소 사진이라 next/image 최적화를 쓰지 않는다. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <PhotoThumb
                     alt={photo.title}
-                    className="size-full object-cover"
-                    loading="lazy"
+                    sizes="(min-width: 1024px) 17vw, (min-width: 768px) 25vw, 33vw"
                     src={photo.image_url}
                   />
                   <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-black/50 px-2 py-1">

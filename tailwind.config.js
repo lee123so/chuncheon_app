@@ -16,7 +16,7 @@ const config = {
       fontFamily: {
         sans: ['var(--font-sans)'],
         mono: ['var(--font-mono)'],
-        pretendard: ["Pretendard", "sans-serif"],
+        pretendard: ["Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "sans-serif"],
       },
       letterSpacing: {
         'extra-wide': '0.2em', // 간격

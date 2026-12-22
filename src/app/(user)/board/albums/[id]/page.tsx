@@ -13,6 +13,7 @@ import {
   fetchAlbumApi,
   fetchAlbumPhotoListApi,
 } from "@/apis/boardApi";
+import PhotoThumb from "@/components/board/PhotoThumb";
 import BoardHeader from "@/components/board/BoardHeader";
 
 export default function AlbumDetailPage() {
@@ -111,14 +112,12 @@ export default function AlbumDetailPage() {
         {photoList.map((photo) => (
           <li key={photo.id}>
             <Link
-              className="block aspect-square overflow-hidden rounded-md bg-gray-100 dark:bg-content2"
+              className="relative block aspect-square overflow-hidden rounded-md bg-gray-100 dark:bg-content2"
               href={`/board/${photo.id}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <PhotoThumb
                 alt={photo.title}
-                className="h-full w-full object-cover"
-                loading="lazy"
+                sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, 33vw"
                 src={photo.imageUrl}
               />
             </Link>
