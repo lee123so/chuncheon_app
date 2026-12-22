@@ -98,6 +98,12 @@ export const clearDataCache = () => {
   generation += 1;
   store = { userId: currentUserId(), entries: {} };
   inflight.clear();
+  // 바로 앱을 닫거나 새로 열어도 예전 내용이 되살아나지 않게, 저장된 것은 곧바로 지운다.
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // 저장 공간을 쓸 수 없으면 메모리에만 있으므로 지울 것이 없다.
+  }
   scheduleSave();
 };
 

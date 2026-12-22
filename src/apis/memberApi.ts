@@ -36,6 +36,7 @@ import {
   MemberSession,
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
+  TokenResponse,
   getAuthHeaders,
   getSession,
   setSession,
@@ -124,6 +125,30 @@ export const fetchMyRoleApi = async (
     return (await response.json()) === "admin" ? "admin" : "member";
   } catch {
     return "member";
+  }
+};
+
+/** 방금 로그인한 회원의 저장된 이름과 전화번호. 읽지 못하면 null */
+export const fetchSavedProfileApi = async (
+  body: TokenResponse,
+): Promise<{ name: string; phone: string | null } | null> => {
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/member_profiles?select=name,phone&id=eq.${body.user?.id}`,
+      {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${body.access_token}`,
+        },
+        cache: "no-store",
+      },
+    );
+
+    if (!response.ok) return null;
+
+    return (await response.json())[0] ?? null;
+  } catch {
+    return null;
   }
 };
 
@@ -265,10 +290,15 @@ export const loginApi = async (
     throw new Error(await getErrorMessage(response, "로그인하지 못했어요."));
   }
 
-  const body = await response.json();
-  const role = await fetchMyRoleApi(String(body.access_token));
+  const body: TokenResponse = await response.json();
+  const [role, savedProfile] = await Promise.all([
+    fetchMyRoleApi(body.access_token),
+    fetchSavedProfileApi(body),
+  ]);
   const session = toSession(body, {
     email: normalizedEmail,
+    // 가입한 뒤 이름을 고쳤을 수 있으니, 가입할 때 적은 이름보다 저장된 이름을 먼저 쓴다.
+    name: savedProfile?.name,
     role,
     isAdmin: role === "admin",
   });
@@ -436,4 +466,120 @@ export const fetchMyProfileApi = async (): Promise<MyProfile | null> => {
     departmentId: row.department_id ?? "",
     joinedAt: row.created_at,
   };
+};
+
+/** 수정 화면에 채워 넣을 값. 아직 적지 않은 칸은 빈 문자열이다. */
+export type EditableProfile = Omit<
+  MemberProfile,
+  "gender" | "maritalStatus"
+> & {
+  gender: Gender | "";
+  maritalStatus: MaritalStatus | "";
+};
+
+/** member_profiles 의 칸 이름 */
+const PROFILE_COLUMN: Record<keyof MemberProfile, string> = {
+  name: "name",
+  phone: "phone",
+  birthDate: "birth_date",
+  gender: "gender",
+  hasCar: "has_car",
+  carSeats: "car_seats",
+  maritalStatus: "marital_status",
+  salvationDate: "salvation_date",
+};
+
+/** 내 정보 수정 화면에 채워 넣을 내 인적사항 전체 */
+export const fetchMyEditableProfileApi = async (): Promise<EditableProfile> => {
+  const session = getSession();
+
+  if (!session) throw new Error("먼저 로그인해주세요.");
+
+  if (!isMemberConnected) {
+    const member = getLocalMemberList().find(
+      (item) => item.email === session.email,
+    );
+
+    if (!member) throw new Error("내 정보를 불러오지 못했어요.");
+
+    return member;
+  }
+
+  const headers = await getAuthHeaders();
+  const columns = Object.values(PROFILE_COLUMN).join(",");
+  const response = await fetch(
+    `${SUPABASE_URL}/rest/v1/member_profiles?select=${columns}&id=eq.${session.userId}`,
+    { headers, cache: "no-store" },
+  );
+  const [row] = response.ok ? await response.json() : [];
+
+  if (!row) throw new Error("내 정보를 불러오지 못했어요.");
+
+  return {
+    name: row.name ?? "",
+    phone: row.phone ?? "",
+    birthDate: row.birth_date ?? "",
+    gender: row.gender ?? "",
+    hasCar: Boolean(row.has_car),
+    carSeats: row.car_seats,
+    maritalStatus: row.marital_status ?? "",
+    salvationDate: row.salvation_date ?? "",
+  };
+};
+
+/** 게시판 글쓰기 화면이 기억해 두는 작성자 이름 */
+const AUTHOR_STORAGE_KEY = "chuncheon-board-author";
+
+/** 로그인한 회원이 자기 인적사항을 고친다. 넘긴 칸만 바뀐다. */
+export const updateMyProfileApi = async (
+  patch: Partial<MemberProfile>,
+): Promise<MemberSession> => {
+  const session = getSession();
+
+  if (!session) throw new Error("먼저 로그인해주세요.");
+
+  if (!isMemberConnected) {
+    localStorage.setItem(
+      LOCAL_MEMBER_KEY,
+      JSON.stringify(
+        getLocalMemberList().map((member) =>
+          member.email === session.email ? { ...member, ...patch } : member,
+        ),
+      ),
+    );
+  } else {
+    const headers = await getAuthHeaders({
+      "Content-Type": "application/json",
+      Prefer: "return=representation",
+    });
+    const body = Object.fromEntries(
+      Object.entries(patch).map(([key, value]) => [
+        PROFILE_COLUMN[key as keyof MemberProfile],
+        // 날짜 칸은 빈 문자열을 받지 않는다.
+        value === "" ? null : value,
+      ]),
+    );
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/member_profiles?select=id&id=eq.${session.userId}`,
+      { method: "PATCH", headers, body: JSON.stringify(body) },
+    );
+
+    if (!response.ok || (await response.json()).length === 0) {
+      throw new Error("인적사항을 저장하지 못했어요. 다시 시도해주세요.");
+    }
+  }
+
+  // 토큰이 그사이 새로 바뀌었을 수 있어서 세션을 다시 읽는다.
+  const latest = getSession() ?? session;
+  const next = {
+    ...latest,
+    name: patch.name ?? latest.name,
+    needsProfile: false,
+  };
+
+  // 이름을 바꿨으면 글쓰기 화면에 예전 이름이 채워지지 않게 한다.
+  if (next.name !== latest.name) localStorage.removeItem(AUTHOR_STORAGE_KEY);
+  setSession(next);
+
+  return next;
 };
