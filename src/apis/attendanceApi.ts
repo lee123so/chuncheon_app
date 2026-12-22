@@ -71,7 +71,7 @@ const getUserIdFromHeaders = (headers: Record<string, string>) => {
 const SAMPLE: MyAttendance = {
   todaySession: {
     id: "sample",
-    title: "수요예배",
+    title: "수요 말씀",
     sessionDate: "",
     isOpen: true,
     qrOnly: false,
@@ -225,7 +225,7 @@ export const checkInWithQrApi = async (
   token: string,
 ): Promise<QrCheckInResult> => {
   if (!isAttendanceConnected) {
-    return { title: "수요예배", sessionDate: getTodayKey(), already: false };
+    return { title: "수요 말씀", sessionDate: getTodayKey(), already: false };
   }
 
   const headers = await getAuthHeaders();

@@ -9,6 +9,7 @@ import MonthCalendar, { toDateKey } from "@/components/schedule/MonthCalendar";
 import Section from "@/components/ui/Section";
 import {
   fetchScheduleListApi,
+  getScheduleCategoryLabel,
   isScheduleConnected,
   ScheduleItem,
 } from "@/apis/scheduleApi";
@@ -54,7 +55,7 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
           </span>
         </div>
         <Chip color={categoryColor[item.category]} size="sm" variant="flat">
-          {item.category}
+          {getScheduleCategoryLabel(item.category)}
         </Chip>
       </CardBody>
     </Card>

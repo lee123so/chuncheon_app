@@ -74,7 +74,7 @@ export const sampleChannelPostList: ChannelPost[] = [
     channelId: "unity",
     type: "notice",
     title: "합심부 성탄 찬양 연습 일정",
-    content: "매주 수요예배 후 30분간 본당에서 찬양 연습을 합니다.",
+    content: "매주 수요 말씀 후 30분간 본당에서 찬양 연습을 합니다.",
     author: "합심부장",
     createdAt: "2026-12-06T18:00:00+09:00",
   },

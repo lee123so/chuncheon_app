@@ -36,7 +36,7 @@ const getNextSunday = () => {
 
 const getEmptyForm = () => ({
   id: undefined as string | undefined,
-  title: "주일예배",
+  title: "주일 말씀",
   serviceDate: getNextSunday(),
   meetingPlace: "",
   memo: "",
