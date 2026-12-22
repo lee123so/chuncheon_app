@@ -37,6 +37,11 @@ export const ADMIN_MENU_LIST = [
     description: "기도부탁 글을 살피고 부적절한 글을 지워요.",
   },
   {
+    href: "/admin/suggestions",
+    label: "건의사항",
+    description: "회원들이 익명이나 실명으로 보낸 건의를 읽고 확인해요.",
+  },
+  {
     href: "/admin/albums",
     label: "앨범",
     description: "사진첩 앨범과 사진을 정리해요.",

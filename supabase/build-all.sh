@@ -47,6 +47,14 @@ ORDER="members kakao board notices prayer channel carpool push roles manna comme
     cat notes.sql
     echo
   fi
+  if [ -f suggestions.sql ]; then
+    echo
+    echo "-- ════════════════════════════════════════"
+    echo "-- suggestions.sql"
+    echo "-- ════════════════════════════════════════"
+    cat suggestions.sql
+    echo
+  fi
   # 회원 전용 잠금은 모든 테이블이 만들어진 뒤 마지막에 돌린다.
   echo
   echo "-- ════════════════════════════════════════"
