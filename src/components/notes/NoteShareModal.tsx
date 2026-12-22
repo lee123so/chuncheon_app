@@ -163,7 +163,7 @@ export default function NoteShareModal({
                 }
               >
                 <p className="text-sm font-semibold">{scope.label}</p>
-                <p className="text-[11px] text-default-500">
+                <p className="text-[12px] text-default-500">
                   {scope.description}
                 </p>
               </button>

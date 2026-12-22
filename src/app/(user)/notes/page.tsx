@@ -81,19 +81,19 @@ function NoteCard({
               src={note.thumbnail}
             />
           ) : (
-            <div className="flex size-full items-center justify-center text-xs text-default-300">
+            <div className="flex size-full items-center justify-center text-xs text-gray-600">
               빈 노트
             </div>
           )}
         </div>
         <p className="mt-2 truncate text-sm font-semibold">{note.title}</p>
-        <p className="truncate text-[11px] text-default-400">
+        <p className="truncate text-[12px] text-default-400">
           {showOwner ? `${note.ownerName || "회원"} · ` : ""}
           {note.pageCount}쪽 · {getNoteUpdatedLabel(note.updatedAt)}
         </p>
       </Link>
       {!showOwner && SCOPE_BADGE[note.shareScope] && (
-        <span className="absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-semibold text-white">
+        <span className="absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-blue-500 px-2 py-0.5 text-[11px] font-semibold text-white">
           <UsersIcon className="size-3" />
           {SCOPE_BADGE[note.shareScope]}
         </span>
@@ -101,7 +101,7 @@ function NoteCard({
       {onDelete && (
         <button
           aria-label="노트 지우기"
-          className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-1.5 text-default-500 shadow hover:text-color_error"
+          className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-1.5 text-gray-600 shadow hover:text-color_error"
           type="button"
           onClick={onDelete}
         >

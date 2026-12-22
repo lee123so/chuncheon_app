@@ -393,7 +393,7 @@ export default function AdminNewcomersPage() {
                   onPress={() => registerSignup(member)}
                 >
                   {member.name}
-                  <span className="text-[11px] text-gray-400">
+                  <span className="text-[12px] text-gray-400">
                     {formatDate(member.created_at)} 가입
                   </span>
                 </Button>
@@ -891,7 +891,7 @@ function NoteSection({ newcomerId }: { newcomerId: string }) {
                 className="flex items-start justify-between gap-2 rounded-xl border border-gray-100 px-3 py-2 dark:border-white/10"
               >
                 <div>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-[12px] text-gray-400">
                     {info.emoji} {info.label} · {formatDate(note.note_date)}
                   </p>
                   <p className="whitespace-pre-line text-sm text-gray-800 dark:text-gray-100">

@@ -182,7 +182,7 @@ export default function MonthCalendar({
                     <span
                       key={e.title}
                       className={clsx(
-                        "truncate rounded px-1 text-left text-[10px] leading-4",
+                        "truncate rounded px-1 text-left text-[11px] leading-4",
                         isSelected
                           ? "bg-white/20 text-white"
                           : "bg-gray-100 text-gray-600 dark:bg-content2 dark:text-gray-300",

@@ -167,7 +167,7 @@ export default function MobileView() {
         </div>
         <Link
           aria-label="공지사항"
-          className="app-pressable -mr-1.5 flex size-10 items-center justify-center rounded-full text-[#8B95A1] dark:text-[#8E8E93]"
+          className="app-pressable -mr-1.5 flex size-10 items-center justify-center rounded-full text-default-500"
           href="/notice"
         >
           <BellIcon className="size-6" />

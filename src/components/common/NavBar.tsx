@@ -105,17 +105,17 @@ export default function BottomNav() {
                         "text-lg transition-colors",
                         active
                           ? "text-primary dark:text-white"
-                          : "text-[#B0B8C1] dark:text-[#636366]",
+                          : "text-[#8B95A1] dark:text-[#8E8E93]",
                       )}
                     >
                       {item.icon}
                     </span>
                     <span
                       className={clsx(
-                        "text-[11px] font-medium tracking-tight",
+                        "text-[12px] tracking-tight",
                         active
-                          ? "text-primary dark:text-white"
-                          : "text-[#8B95A1] dark:text-[#8E8E93]",
+                          ? "font-bold text-primary dark:text-white"
+                          : "font-medium text-default-500",
                       )}
                     >
                       {item.label}

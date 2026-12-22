@@ -107,7 +107,7 @@ export default function ProfilePage() {
                   <p className="text-lg font-bold text-gray-800 dark:text-gray-50">
                     {displayName} {myProfile?.title}
                   </p>
-                  <span className="text-xs font-light text-color_text_highlight">
+                  <span className="text-xs text-color_text_highlight">
                     {[departmentName, joinedAt].filter(Boolean).join(" · ")}
                   </span>
                 </div>
@@ -151,7 +151,7 @@ export default function ProfilePage() {
                   <p className="text-sm text-gray-800 dark:text-gray-50">
                     다크 모드
                   </p>
-                  <span className="text-xs font-light text-color_text_highlight">
+                  <span className="text-xs text-color_text_highlight">
                     끄면 라이트 모드로 바뀌어요.
                   </span>
                 </div>

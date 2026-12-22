@@ -418,7 +418,7 @@ export default function NoteEditor({ note }: { note: Note }) {
         />
         <button
           className={clsx(
-            "shrink-0 text-[11px]",
+            "shrink-0 text-[12px]",
             saveState === "error" ? "text-color_error" : "text-default-400",
           )}
           type="button"

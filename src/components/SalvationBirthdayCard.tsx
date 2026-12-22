@@ -28,7 +28,7 @@ export default function SalvationBirthdayCard() {
         <div className="flex items-center justify-between">
           <h2 className="app-section-title">이번 달 구원생월자</h2>
           {!isMemberConnected && (
-            <span className="rounded-full bg-content2 px-2 py-0.5 text-[11px] text-default-500">
+            <span className="rounded-full bg-content2 px-2 py-0.5 text-[12px] text-default-500">
               샘플 포함
             </span>
           )}
@@ -68,14 +68,14 @@ export default function SalvationBirthdayCard() {
                 </span>
                 {isToday ? (
                   <Chip
-                    className="h-4 px-1 text-[10px]"
+                    className="h-4 px-1 text-[11px]"
                     color="danger"
                     size="sm"
                   >
                     오늘
                   </Chip>
                 ) : (
-                  <span className="whitespace-nowrap text-[11px] text-default-500">
+                  <span className="whitespace-nowrap text-[12px] text-default-500">
                     {item.month}.{item.day}
                     {item.years > 0 && ` · ${item.years}주년`}
                   </span>
