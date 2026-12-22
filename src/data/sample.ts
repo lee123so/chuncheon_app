@@ -6,6 +6,8 @@ export type ScheduleItem = {
   title: string;
   place: string;
   category: "예배" | "교제" | "봉사" | "모임";
+  /** 관리자가 적은 안내. 일정 탭에 그대로 보인다. */
+  memo?: string;
 };
 
 export const scheduleList: ScheduleItem[] = [
@@ -16,7 +18,7 @@ export const scheduleList: ScheduleItem[] = [
   { date: "2026-12-20", time: "11:00", title: "주일 말씀", place: "본당", category: "예배" },
   { date: "2026-12-24", time: "19:00", title: "성탄 전야 행사", place: "본당", category: "모임" },
   { date: "2026-12-25", time: "11:00", title: "성탄 감사 말씀", place: "본당", category: "예배" },
-  { date: "2026-12-27", time: "13:00", title: "청년회 정기 모임", place: "청년회실", category: "모임" },
+  { date: "2026-12-27", time: "13:00", title: "청년회 정기 모임", place: "청년회실", category: "모임", memo: "새해 계획을 함께 나눠요. 필기도구를 가져와 주세요." },
   { date: "2026-12-31", time: "22:00", title: "송구영신 말씀", place: "본당", category: "예배" },
   { date: "2027-01-03", time: "11:00", title: "신년 주일 말씀", place: "본당", category: "예배" },
   { date: "2027-01-10", time: "14:00", title: "신년 교제 모임", place: "교육관", category: "교제" },

@@ -206,7 +206,8 @@ export default function AdminSchedulePage() {
                 </Select>
               </div>
               <Textarea
-                label="메모"
+                description="일정 탭을 보는 누구에게나 보여요. 관리자끼리만 볼 내용은 적지 마세요."
+                label="메모 (일정 탭에 보여요)"
                 maxLength={500}
                 minRows={2}
                 value={form.memo}
