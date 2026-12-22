@@ -68,6 +68,18 @@ const getUserIdFromHeaders = (headers: Record<string, string>) => {
   }
 };
 
+/** 가입한 날짜(한국 시간, YYYY-MM-DD). 알 수 없으면 "" */
+const getJoinedDateKey = async (response: Response) => {
+  if (!response.ok) return "";
+  const [row] = (await response.json()) as { created_at: string }[];
+
+  return row
+    ? new Date(row.created_at).toLocaleDateString("sv-SE", {
+        timeZone: "Asia/Seoul",
+      })
+    : "";
+};
+
 const SAMPLE: MyAttendance = {
   todaySession: {
     id: "sample",
@@ -101,13 +113,17 @@ export const fetchMyAttendanceApi = async (): Promise<MyAttendance> => {
     };
   }
 
-  const [sessionResponse, recordResponse] = await Promise.all([
+  const [sessionResponse, recordResponse, profileResponse] = await Promise.all([
     fetch(
       `${SUPABASE_URL}/rest/v1/attendance_sessions?select=*&session_date=lte.${getTodayKey()}&order=session_date.desc,created_at.desc&limit=30`,
       { headers, cache: "no-store" },
     ),
     fetch(
       `${SUPABASE_URL}/rest/v1/attendance_records?select=session_id&member_id=eq.${userId}`,
+      { headers, cache: "no-store" },
+    ),
+    fetch(
+      `${SUPABASE_URL}/rest/v1/member_profiles?select=created_at&id=eq.${userId}`,
       { headers, cache: "no-store" },
     ),
   ]);
@@ -121,6 +137,11 @@ export const fetchMyAttendanceApi = async (): Promise<MyAttendance> => {
     ((await recordResponse.json()) as { session_id: string }[]).map(
       (row) => row.session_id,
     ),
+  );
+  const joinedDate = await getJoinedDateKey(profileResponse);
+  // 가입한 날까지의 모임은 결석으로 세지 않는다. (출석한 모임은 날짜와 상관없이 센다)
+  const mySessionList = sessionList.filter(
+    (row) => row.session_date > joinedDate || attendedIdSet.has(row.id),
   );
   const today = getTodayKey();
   const todayRow = sessionList.find(
@@ -138,7 +159,7 @@ export const fetchMyAttendanceApi = async (): Promise<MyAttendance> => {
         }
       : null,
     isTodayChecked: todayRow ? attendedIdSet.has(todayRow.id) : false,
-    recordList: sessionList.map((row) => ({
+    recordList: mySessionList.map((row) => ({
       sessionId: row.id,
       date: row.session_date,
       title: row.title,
@@ -168,7 +189,7 @@ export const checkInApi = async (sessionId: string) => {
   }
 };
 
-/** 출석률(%) — 지금까지 열린 모임 중 출석한 비율. 모임이 없으면 null */
+/** 출석률(%) — 가입한 뒤 열린 모임 중 출석한 비율. 모임이 없으면 null */
 export const getAttendanceRate = (recordList: MyAttendanceRecord[]) => {
   if (recordList.length === 0) return null;
   const attendedCount = recordList.filter((record) => record.attended).length;

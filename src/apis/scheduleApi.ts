@@ -46,6 +46,7 @@ export const toScheduleItem = (row: ScheduleEventRow): ScheduleItem => ({
   title: row.title,
   place: row.place ?? "",
   category: row.category,
+  memo: row.memo?.trim() ?? "",
 });
 
 export const fetchScheduleListApi = async (): Promise<{

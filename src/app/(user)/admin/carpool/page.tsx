@@ -284,7 +284,7 @@ export default function AdminCarpoolPage() {
       setPlanList(await fetchCarpoolPlanListApi());
       setMessage(
         isPublished
-          ? "게시했어요. 차량편성 탭에서 모두가 볼 수 있어요."
+          ? "게시했어요. 차량편성 화면에서 모두가 볼 수 있어요."
           : "초안으로 저장했어요. 회원에게는 아직 안 보여요.",
       );
     } catch (error) {

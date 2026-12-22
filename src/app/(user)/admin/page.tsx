@@ -14,7 +14,8 @@ import {
   StatCard,
   useAdminData,
 } from "@/components/admin/AdminUi";
-import { ADMIN_MENU_LIST } from "@/components/admin/adminMenu";
+import AdminTodoCard from "@/components/admin/AdminTodoCard";
+import { ADMIN_MENU_GROUP_LIST } from "@/components/admin/adminMenu";
 import { RightArrowIcon } from "@/config/icons";
 
 export default function AdminDashboardPage() {
@@ -83,9 +84,11 @@ export default function AdminDashboardPage() {
   return (
     <div className="pb-8">
       <AdminTitle
-        description="청년회 임원용 화면이에요. 지금까지의 현황을 한눈에 봐요."
+        description="청년회 임원용 화면이에요. 할 일과 현황을 한눈에 봐요."
         title="관리자 대시보드"
       />
+
+      <AdminTodoCard />
 
       <AdminListState
         emptyText=""
@@ -102,30 +105,30 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      <p className="pb-2 pt-6 app-group-label">
-        바로가기
-      </p>
-      <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
-        {ADMIN_MENU_LIST.filter((menu) => menu.href !== "/admin").map(
-          (menu) => (
-            <Link key={menu.href} href={menu.href}>
-              <Card isPressable className="h-full w-full">
-                <CardBody className="flex flex-row items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-800 dark:text-gray-50">
-                      {menu.label}
-                    </p>
-                    <span className="text-xs font-light text-color_text_highlight">
-                      {menu.description}
-                    </span>
-                  </div>
-                  <RightArrowIcon />
-                </CardBody>
-              </Card>
-            </Link>
-          ),
-        )}
-      </div>
+      {ADMIN_MENU_GROUP_LIST.map((group) => (
+        <section key={group.key} className="pt-6">
+          <h2 className="app-group-label pb-2">{group.label}</h2>
+          <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+            {group.menuList.map((menu) => (
+              <Link key={menu.href} href={menu.href}>
+                <Card isPressable className="h-full w-full">
+                  <CardBody className="flex flex-row items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-gray-800 dark:text-gray-50">
+                        {menu.label}
+                      </p>
+                      <span className="text-xs text-color_text_highlight">
+                        {menu.description}
+                      </span>
+                    </div>
+                    <RightArrowIcon />
+                  </CardBody>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }

@@ -1,3 +1,8 @@
+import {
+  deletePostRowApi,
+  isMyPost,
+  updatePostRowApi,
+} from "@/apis/postEditApi";
 import { getAuthHeaders, requireLogin } from "@/apis/supabaseAuth";
 /**
  * 사진 앨범 API (밴드처럼 앨범을 만들고 그 안에 사진을 올린다)
@@ -15,6 +20,8 @@ export type PhotoPost = {
   author: string;
   imageUrl: string;
   createdAt: string;
+  /** 내가 올린 사진인지 (수정 · 삭제 버튼) */
+  isMine?: boolean;
 };
 
 export type PhotoAlbum = {
@@ -45,6 +52,8 @@ export type NewPhotoList = {
 /** 앨범이 생기기 전에 올라온 사진들을 모아 보여주는 가상 앨범 */
 export const ETC_ALBUM_ID = "etc";
 
+export const PHOTO_CAPTION_MAX_LENGTH = 1000;
+
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const BUCKET_NAME = "board-photos";
@@ -66,6 +75,7 @@ type PostRow = {
   author: string;
   image_url: string;
   created_at: string;
+  user_id: string | null;
 };
 
 type AlbumRow = {
@@ -89,6 +99,7 @@ const toPost = (row: PostRow): PhotoPost => ({
   author: row.author,
   imageUrl: row.image_url,
   createdAt: row.created_at,
+  isMine: isMyPost(row.user_id),
 });
 
 const toAlbum = (row: AlbumRow): StoredAlbum => ({
@@ -304,10 +315,11 @@ export const fetchAlbumPhotoListApi = async (
 
 export const fetchPostApi = async (id: string): Promise<PhotoPost | null> => {
   if (!isBoardConnected) {
-    return (
-      getLocalList<PhotoPost>(LOCAL_POST_KEY).find((post) => post.id === id) ??
-      null
+    const post = getLocalList<PhotoPost>(LOCAL_POST_KEY).find(
+      (item) => item.id === id,
     );
+
+    return post ? { ...post, isMine: true } : null;
   }
 
   const rowList = await fetchRowListApi<PostRow>(
@@ -387,6 +399,60 @@ export const createPhotoListApi = async ({
     }
     onProgress?.(index + 1);
   }
+};
+
+/** 사진 설명을 고친다. 바뀐 사진을 돌려준다. */
+export const updatePhotoCaptionApi = async (
+  photo: PhotoPost,
+  caption: string,
+): Promise<PhotoPost> => {
+  // 제목은 화면에서 사진 설명(대체 글)으로만 쓰인다.
+  const body = { title: caption || "사진", content: caption };
+
+  if (!isBoardConnected) {
+    setLocalList(
+      LOCAL_POST_KEY,
+      getLocalList<PhotoPost>(LOCAL_POST_KEY).map((post) =>
+        post.id === photo.id ? { ...post, ...body } : post,
+      ),
+    );
+  } else {
+    await updatePostRowApi(POST_TABLE_NAME, photo.id, body);
+  }
+
+  return { ...photo, ...body };
+};
+
+/** 저장소의 사진 파일을 지운다. 실패해도 게시글은 이미 지워졌으니 넘어간다. */
+export const deletePhotoFileApi = async (imageUrl: string): Promise<void> => {
+  const marker = `/storage/v1/object/public/${BUCKET_NAME}/`;
+  const index = imageUrl.indexOf(marker);
+
+  if (index < 0) return;
+  try {
+    await fetch(
+      `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${imageUrl.slice(index + marker.length)}`,
+      { method: "DELETE", headers: await getHeaders() },
+    );
+  } catch {
+    // 파일이 남아도 화면에는 보이지 않는다.
+  }
+};
+
+export const deletePhotoApi = async (photo: PhotoPost): Promise<void> => {
+  if (!isBoardConnected) {
+    setLocalList(
+      LOCAL_POST_KEY,
+      getLocalList<PhotoPost>(LOCAL_POST_KEY).filter(
+        (post) => post.id !== photo.id,
+      ),
+    );
+
+    return;
+  }
+
+  await deletePostRowApi(POST_TABLE_NAME, photo.id);
+  await deletePhotoFileApi(photo.imageUrl);
 };
 
 /** "3분 전", "2일 전" 처럼 보여준다. */

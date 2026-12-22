@@ -48,7 +48,7 @@ export default function NoticePage() {
           <h1 className="app-nav-title">
             공지사항
           </h1>
-          <p className="text-xs font-light text-color_text_highlight">
+          <p className="text-xs text-color_text_highlight">
             청년회 소식을 한눈에 확인해요.
           </p>
         </div>

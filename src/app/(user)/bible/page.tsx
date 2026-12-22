@@ -285,7 +285,7 @@ export default function BiblePage() {
                           <p className="line-clamp-1 text-sm text-gray-800 dark:text-gray-50">
                             {m.content}
                           </p>
-                          <span className="text-xs font-light text-color_text_highlight">
+                          <span className="text-xs text-color_text_highlight">
                             {m.date.replaceAll("-", ".")}
                           </span>
                         </div>

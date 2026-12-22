@@ -117,6 +117,15 @@ export const fetchAdminSuggestionListApi = () =>
     `select=${COLUMNS}&order=created_on.desc,id&limit=300`,
   );
 
+/** 아직 확인하지 않은 건의 개수 */
+export const fetchUncheckedSuggestionCountApi = async () =>
+  (
+    await adminSelect<{ id: string }>(
+      "suggestions",
+      "select=id&is_checked=eq.false",
+    )
+  ).length;
+
 export const checkSuggestionApi = (id: string, isChecked: boolean) =>
   adminUpdate<SuggestionRow>(
     "suggestions",

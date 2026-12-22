@@ -82,6 +82,7 @@ export default function SuggestionPage() {
   return (
     <div className="flex flex-col gap-4 pb-4">
       <PageHeader
+        backHref="/home"
         description="청년회에 바라는 점을 편하게 적어 주세요. 관리자만 읽어요."
         title="건의사항"
       />

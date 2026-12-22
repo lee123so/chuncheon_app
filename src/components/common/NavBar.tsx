@@ -6,60 +6,69 @@ import clsx from "clsx";
 import { MouseEvent } from "react";
 import {
   BookOpenIcon,
+  CalendarDaysIcon,
+  CheckCircleIcon,
+  HomeIcon,
+  LightBulbIcon,
   MegaphoneIcon,
   PencilSquareIcon,
   PhotoIcon,
+  SparklesIcon,
+  TruckIcon,
+  UserCircleIcon,
 } from "@heroicons/react/24/outline";
-import { LightBulbIcon } from "@heroicons/react/24/solid";
-
 import {
-  BookIcon,
-  CalenderIcon,
-  CarIcon,
-  CheckIcon,
-  HomeIcon,
-  Logo,
-  UserIcon,
-} from "../../config/icons";
+  CalendarDaysIcon as CalendarDaysSolidIcon,
+  CheckCircleIcon as CheckCircleSolidIcon,
+  HomeIcon as HomeSolidIcon,
+  SparklesIcon as SparklesSolidIcon,
+  UserCircleIcon as UserCircleSolidIcon,
+} from "@heroicons/react/24/solid";
+
+import { Logo } from "../../config/icons";
 
 import { haptic } from "@/lib/native";
 
+/**
+ * 하단 탭. 한눈에 들어오도록 자주 쓰는 다섯 개만 둔다.
+ * 나머지 화면은 홈의 바로가기 메뉴(quickMenu)에서 들어간다.
+ */
 const navItems = [
-  { href: "/home", icon: <HomeIcon />, label: "홈" },
-  { href: "/schedule", icon: <CalenderIcon />, label: "일정" },
-  { href: "/carpool", icon: <CarIcon />, label: "차량" },
-  { href: "/attendance", icon: <CheckIcon />, label: "출석" },
-  { href: "/bible", icon: <BookIcon />, label: "만나" },
+  { href: "/home", label: "홈", Icon: HomeIcon, ActiveIcon: HomeSolidIcon },
   {
-    href: "/suggestion",
-    icon: <LightBulbIcon className="size-6" />,
-    label: "건의",
+    href: "/schedule",
+    label: "일정",
+    Icon: CalendarDaysIcon,
+    ActiveIcon: CalendarDaysSolidIcon,
   },
-  { href: "/profile", icon: <UserIcon />, label: "내정보" },
+  {
+    href: "/attendance",
+    label: "출석",
+    Icon: CheckCircleIcon,
+    ActiveIcon: CheckCircleSolidIcon,
+  },
+  {
+    href: "/bible",
+    label: "만나",
+    Icon: SparklesIcon,
+    ActiveIcon: SparklesSolidIcon,
+  },
+  {
+    href: "/profile",
+    label: "내정보",
+    Icon: UserCircleIcon,
+    ActiveIcon: UserCircleSolidIcon,
+  },
 ];
 
 // 데스크톱 사이드바에만 추가로 보여 주는 메뉴
 const extraItems = [
-  {
-    href: "/bible/read",
-    icon: <BookOpenIcon className="size-6" />,
-    label: "성경 읽기",
-  },
-  {
-    href: "/notice",
-    icon: <MegaphoneIcon className="size-6" />,
-    label: "공지사항",
-  },
-  {
-    href: "/board",
-    icon: <PhotoIcon className="size-6" />,
-    label: "사진 게시판",
-  },
-  {
-    href: "/notes",
-    icon: <PencilSquareIcon className="size-6" />,
-    label: "필기 노트",
-  },
+  { href: "/carpool", label: "차량", Icon: TruckIcon },
+  { href: "/bible/read", label: "성경 읽기", Icon: BookOpenIcon },
+  { href: "/notice", label: "공지사항", Icon: MegaphoneIcon },
+  { href: "/board", label: "사진 게시판", Icon: PhotoIcon },
+  { href: "/notes", label: "필기 노트", Icon: PencilSquareIcon },
+  { href: "/suggestion", label: "건의사항", Icon: LightBulbIcon },
 ];
 
 const isActive = (pathname: string, href: string) =>
@@ -91,10 +100,12 @@ export default function BottomNav() {
           <ul className="mx-auto flex h-[60px] w-full max-w-md items-center justify-between px-2 md:max-w-xl">
             {navItems.map((item) => {
               const active = isActive(pathname, item.href);
+              const TabIcon = active ? item.ActiveIcon : item.Icon;
 
               return (
                 <li key={item.href} className="flex-1 text-center">
                   <Link
+                    aria-current={active ? "page" : undefined}
                     className="app-pressable flex flex-col items-center gap-[3px] py-1"
                     draggable={false}
                     href={item.href}
@@ -102,20 +113,20 @@ export default function BottomNav() {
                   >
                     <span
                       className={clsx(
-                        "text-lg transition-colors",
-                        active
-                          ? "text-primary dark:text-white"
-                          : "text-[#B0B8C1] dark:text-[#636366]",
-                      )}
-                    >
-                      {item.icon}
-                    </span>
-                    <span
-                      className={clsx(
-                        "text-[11px] font-medium tracking-tight",
+                        "transition-colors",
                         active
                           ? "text-primary dark:text-white"
                           : "text-[#8B95A1] dark:text-[#8E8E93]",
+                      )}
+                    >
+                      <TabIcon className="size-6" />
+                    </span>
+                    <span
+                      className={clsx(
+                        "text-[12px] tracking-tight",
+                        active
+                          ? "font-bold text-primary dark:text-white"
+                          : "font-medium text-default-500",
                       )}
                     >
                       {item.label}
@@ -165,9 +176,7 @@ export default function BottomNav() {
                   )}
                   href={item.href}
                 >
-                  <span className="flex size-6 items-center justify-center">
-                    {item.icon}
-                  </span>
+                  <item.Icon className="size-6" />
                   {item.label}
                 </Link>
               </li>

@@ -104,6 +104,7 @@ export default function CarpoolPage() {
   return (
     <div>
       <PageHeader
+        backHref="/home"
         description="이번 모임에 어느 차를 타는지 확인해요."
         title="차량편성"
       />

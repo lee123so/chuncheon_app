@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Button,
   Chip,
@@ -37,6 +37,7 @@ import {
   AdminTitle,
   Notice,
   confirmAction,
+  getQueryParam,
   useAdminData,
 } from "@/components/admin/AdminUi";
 
@@ -149,6 +150,11 @@ export default function AdminMembersPage() {
   const [message, setMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+
+  // 대시보드의 '부서 없는 회원'에서 오면 그 목록부터 보여 준다.
+  useEffect(() => {
+    if (getQueryParam("department") === "none") setDepartmentFilter("none");
+  }, []);
 
   const visibleList = useMemo(() => {
     const word = keyword.trim().toLowerCase();

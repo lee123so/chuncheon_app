@@ -232,12 +232,12 @@ export default function AttendancePage() {
                       <p className="text-sm text-gray-800 dark:text-gray-50">
                         {record.title}
                       </p>
-                      <span className="text-xs font-light text-color_text_highlight">
+                      <span className="text-xs text-color_text_highlight">
                         {record.date.replaceAll("-", ".")}
                       </span>
                     </div>
                     {record.attended ? (
-                      <span className="flex items-center gap-1 text-xs text-success">
+                      <span className="flex items-center gap-1 text-xs text-green-700 dark:text-success">
                         <CheckCircleIcon className="size-5" /> 출석
                       </span>
                     ) : (
