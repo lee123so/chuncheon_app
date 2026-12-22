@@ -5,10 +5,10 @@ import { ReactNode, useEffect, useState } from "react";
 import {
   BellIcon,
   BookOpenIcon,
-  CalendarDaysIcon,
   ChatBubbleLeftRightIcon,
   CheckBadgeIcon,
   HandRaisedIcon,
+  LightBulbIcon,
   PencilSquareIcon,
   PhotoIcon,
   SparklesIcon,
@@ -34,7 +34,7 @@ import { fetchMyAttendanceApi, getTodayKey } from "@/apis/attendanceApi";
 import { fetchNextScheduleApi } from "@/apis/scheduleApi";
 import { MannaRank, fetchMannaRankingApi } from "@/apis/mannaApi";
 
-/** 홈 바로가기 메뉴 (아이콘 · 색) */
+/** 홈 바로가기 메뉴 (아이콘 · 색). 하단 탭에 없는 화면을 모아 둔다. */
 const quickMenu: {
   href: string;
   label: string;
@@ -78,16 +78,16 @@ const quickMenu: {
     tone: "bg-[#E6F7FB] text-[#1A9FC0] dark:bg-[#1A9FC0]/20 dark:text-[#5FD0EC]",
   },
   {
-    href: "/schedule",
-    label: "일정",
-    icon: <CalendarDaysIcon />,
-    tone: "bg-[#FFF0E6] text-[#F27A1A] dark:bg-[#F27A1A]/20 dark:text-[#FFAA66]",
-  },
-  {
     href: "/carpool",
     label: "차량",
     icon: <TruckIcon />,
     tone: "bg-[#EEF1F5] text-[#4E5968] dark:bg-white/10 dark:text-[#C3CAD3]",
+  },
+  {
+    href: "/suggestion",
+    label: "건의사항",
+    icon: <LightBulbIcon />,
+    tone: "bg-[#FFF0E6] text-[#F27A1A] dark:bg-[#F27A1A]/20 dark:text-[#FFAA66]",
   },
 ];
 
