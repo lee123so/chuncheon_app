@@ -21,8 +21,9 @@ export const VERSE_CONTENT_MAX_LENGTH = 300;
 export const VERSE_REFERENCE_MAX_LENGTH = 50;
 
 export const DEFAULT_HOME_VERSE: HomeVerse = {
-  content: "여호와께서 너를 축복하시고\n지키시기 원하노라.",
-  reference: "민수기 6:24",
+  content:
+    "모든 겸손과 온유로 하고 오래 참음으로 사랑 가운데서 서로 용납하고\n평안의 매는 줄로 성령의 하나 되게 하신 것을 힘써 지키라\n몸이 하나이요 성령이 하나이니 이와 같이 너희가 부르심의 한 소망 안에서 부르심을 입었느니라",
+  reference: "에베소서 4:2-4",
 };
 
 const TABLE_NAME = "home_verse";
