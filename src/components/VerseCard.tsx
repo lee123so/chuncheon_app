@@ -8,6 +8,14 @@ import {
   fetchHomeVerseApi,
 } from "@/apis/verseApi";
 
+/** 말씀이 길수록 글자를 줄여 카드가 화면을 다 차지하지 않게 한다. */
+const getContentSizeClass = (length: number) => {
+  if (length <= 50) return "text-[21px] leading-snug";
+  if (length <= 90) return "text-[18px] leading-snug";
+
+  return "text-[16px] leading-relaxed";
+};
+
 /** 푯대 말씀 카드 모양. 홈과 관리자 미리보기에 함께 쓴다. */
 export function VerseCardView({ content, reference }: HomeVerse) {
   return (
@@ -20,7 +28,9 @@ export function VerseCardView({ content, reference }: HomeVerse) {
       <p className="relative text-[13px] font-medium text-white/70">
         청년회 푯대 말씀
       </p>
-      <p className="relative mt-3 whitespace-pre-line break-words break-keep text-[21px] font-bold leading-snug tracking-[-0.02em]">
+      <p
+        className={`relative mt-3 whitespace-pre-line break-words break-keep font-bold tracking-[-0.02em] ${getContentSizeClass(content.length)}`}
+      >
         {content}
       </p>
       {reference && (
