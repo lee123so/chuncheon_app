@@ -2,18 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Chip, Spinner } from "@heroui/react";
 import { ChevronLeftIcon, MegaphoneIcon } from "@heroicons/react/24/outline";
 
-import { fetchChannelPostApi } from "@/apis/channelApi";
+import { deleteChannelPostApi, fetchChannelPostApi } from "@/apis/channelApi";
+import { canDeletePost } from "@/apis/postEditApi";
 import { getRelativeTime } from "@/apis/boardApi";
 import { useChannelList } from "@/apis/departmentApi";
 import { ChannelPost } from "@/data/channel";
+import PostOwnerActions from "@/components/common/PostOwnerActions";
 import { CommentSection, LikeButton } from "@/components/common/PostReactions";
 
 export default function ChannelPostPage() {
   const { id, postId } = useParams<{ id: string; postId: string }>();
+  const router = useRouter();
   const { channelList } = useChannelList();
   const channel = channelList.find((item) => item.id === id);
   const [post, setPost] = useState<ChannelPost | null>(null);
@@ -30,6 +33,11 @@ export default function ChannelPostPage() {
 
     handleLoad();
   }, [postId]);
+
+  const handleDelete = async () => {
+    await deleteChannelPostApi(postId);
+    router.replace(`/channel/${id}`);
+  };
 
   return (
     <div className="pb-4">
@@ -76,8 +84,15 @@ export default function ChannelPostPage() {
           <p className="whitespace-pre-line text-sm leading-relaxed">
             {post.content}
           </p>
-          <div>
+          <div className="flex items-center justify-between">
             <LikeButton targetId={post.id} targetType="channel" />
+            <PostOwnerActions
+              canDelete={canDeletePost(Boolean(post.isMine))}
+              canEdit={Boolean(post.isMine)}
+              editHref={`/channel/${id}/write?edit=${post.id}`}
+              label="글"
+              onDelete={handleDelete}
+            />
           </div>
           <hr className="border-default-200" />
           <CommentSection targetId={post.id} targetType="channel" />

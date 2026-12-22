@@ -1,20 +1,26 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, Suspense, useEffect, useState } from "react";
 
 import { getSession } from "@/apis/supabaseAuth";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Checkbox, Input, Textarea } from "@heroui/react";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
-import { PRAYER_CONTENT_MAX_LENGTH, createPrayerApi } from "@/apis/prayerApi";
+import {
+  PRAYER_CONTENT_MAX_LENGTH,
+  createPrayerApi,
+  fetchPrayerListApi,
+  updatePrayerApi,
+} from "@/apis/prayerApi";
 
 // 사진 게시판과 같은 키를 써서 이름을 한 번만 입력하면 되게 한다.
 const AUTHOR_STORAGE_KEY = "chuncheon-board-author";
 
-export default function PrayerWritePage() {
+function PrayerWriteForm() {
   const router = useRouter();
+  const editId = useSearchParams().get("edit");
   const [content, setContent] = useState("");
   const [author, setAuthor] = useState("");
 
@@ -25,6 +31,7 @@ export default function PrayerWritePage() {
     if (name) setAuthor((prev) => prev || name);
   }, []);
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [isEditReady, setIsEditReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -35,7 +42,32 @@ export default function PrayerWritePage() {
     );
   }, []);
 
-  const hasRequiredFields = Boolean(content.trim() && author.trim());
+  // 고치기로 들어왔으면 원래 글을 채운다.
+  useEffect(() => {
+    if (!editId) return;
+    fetchPrayerListApi()
+      .then((list) => {
+        const prayer = list.find((item) => item.id === editId);
+
+        if (!prayer?.isMine) {
+          setErrorMessage("내가 쓴 글만 고칠 수 있어요.");
+
+          return;
+        }
+        setContent(prayer.content);
+        setIsAnonymous(prayer.isAnonymous);
+        // 익명 글에는 이름이 없으므로 미리 채워 둔 내 이름을 그대로 둔다.
+        if (!prayer.isAnonymous) setAuthor(prayer.author);
+        setIsEditReady(true);
+      })
+      .catch((error: Error) => setErrorMessage(error.message));
+  }, [editId]);
+
+  const hasRequiredFields = Boolean(
+    content.trim() &&
+      (isAnonymous || author.trim()) &&
+      (!editId || isEditReady),
+  );
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -44,12 +76,15 @@ export default function PrayerWritePage() {
     setIsSubmitting(true);
     setErrorMessage("");
     try {
-      localStorage.setItem(AUTHOR_STORAGE_KEY, author.trim());
-      await createPrayerApi({
+      const prayer = {
         content: content.trim(),
         author: author.trim(),
         isAnonymous,
-      });
+      };
+
+      if (!isAnonymous) localStorage.setItem(AUTHOR_STORAGE_KEY, prayer.author);
+      if (editId) await updatePrayerApi(editId, prayer);
+      else await createPrayerApi(prayer);
       router.replace("/prayer");
     } catch (error) {
       setErrorMessage((error as Error).message);
@@ -64,7 +99,7 @@ export default function PrayerWritePage() {
           <ChevronLeftIcon className="size-5" />
         </Link>
         <h1 className="app-nav-title">
-          기도부탁 올리기
+          {editId ? "기도부탁 고치기" : "기도부탁 올리기"}
         </h1>
       </header>
 
@@ -78,16 +113,18 @@ export default function PrayerWritePage() {
         value={content}
         onValueChange={setContent}
       />
-      <Input
-        isRequired
-        label="이름"
-        maxLength={20}
-        placeholder="예) 홍길동"
-        value={author}
-        onValueChange={setAuthor}
-      />
+      {!isAnonymous && (
+        <Input
+          isRequired
+          label="이름"
+          maxLength={20}
+          placeholder="예) 홍길동"
+          value={author}
+          onValueChange={setAuthor}
+        />
+      )}
       <Checkbox isSelected={isAnonymous} size="sm" onValueChange={setIsAnonymous}>
-        익명으로 올리기 (목록에 이름 대신 &lsquo;익명&rsquo;으로 보여요)
+        익명으로 올리기 (이름을 남기지 않고, 관리자도 앱에서 볼 수 없어요)
       </Checkbox>
 
       {errorMessage && <p className="text-sm text-color_error">{errorMessage}</p>}
@@ -99,8 +136,16 @@ export default function PrayerWritePage() {
         size="lg"
         type="submit"
       >
-        올리기
+        {editId ? "저장하기" : "올리기"}
       </Button>
     </form>
+  );
+}
+
+export default function PrayerWritePage() {
+  return (
+    <Suspense>
+      <PrayerWriteForm />
+    </Suspense>
   );
 }
