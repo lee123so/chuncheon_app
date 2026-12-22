@@ -108,7 +108,8 @@ alter table public.note_shares enable row level security;
 
 drop policy if exists "노트 읽기" on public.notes;
 create policy "노트 읽기" on public.notes
-  for select to authenticated using (public.can_read_note(id));
+  -- 내 노트는 바로 판단해야 새 노트를 만들 때(insert ... returning) 막히지 않는다.
+  for select to authenticated using (owner_id = auth.uid() or public.can_read_note(id));
 drop policy if exists "내 노트 만들기" on public.notes;
 create policy "내 노트 만들기" on public.notes
   for insert to authenticated with check (owner_id = auth.uid());
