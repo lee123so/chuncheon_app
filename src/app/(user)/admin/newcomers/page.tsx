@@ -42,6 +42,7 @@ import {
   fetchNewcomerNoteListApi,
   getNextStage,
   getStageInfo,
+  isContactDue,
   updateNewcomerApi,
 } from "@/apis/newcomerApi";
 import { DepartmentRow } from "@/apis/departmentApi";
@@ -51,6 +52,7 @@ import {
   Notice,
   StatCard,
   confirmAction,
+  getQueryParam,
   useAdminData,
 } from "@/components/admin/AdminUi";
 
@@ -125,11 +127,6 @@ const withStageDates = (
   return next;
 };
 
-const isDue = (row: NewcomerRow, today: string) =>
-  row.stage !== "settled" &&
-  Boolean(row.next_contact_date) &&
-  (row.next_contact_date as string) <= today;
-
 const loadAll = async () => {
   const [newcomers, members, departments] = await Promise.all([
     fetchNewcomerListApi(),
@@ -156,6 +153,11 @@ export default function AdminNewcomersPage() {
   const [formError, setFormError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
+  // 대시보드의 '오늘 연락할 새가족'에서 오면 그 목록부터 보여 준다.
+  useEffect(() => {
+    if (getQueryParam("filter") === "due") setFilter("due");
+  }, []);
+
   const today = getTodayKey();
   const { newcomers, members, departments } = data;
 
@@ -177,7 +179,7 @@ export default function AdminNewcomersPage() {
 
     return counts;
   }, [newcomers]);
-  const dueCount = newcomers.filter((row) => isDue(row, today)).length;
+  const dueCount = newcomers.filter((row) => isContactDue(row, today)).length;
   const inProgressCount = newcomers.length - (countByStage.get("settled") ?? 0);
   const settledThisYear = newcomers.filter(
     (row) => row.settled_date?.slice(0, 4) === today.slice(0, 4),
@@ -201,7 +203,7 @@ export default function AdminNewcomersPage() {
 
     return newcomers
       .filter((row) => {
-        if (filter === "due") return isDue(row, today);
+        if (filter === "due") return isContactDue(row, today);
         if (filter !== "all") return row.stage === filter;
 
         return true;
@@ -457,7 +459,7 @@ export default function AdminNewcomersPage() {
           const department = row.department_id
             ? departmentById.get(row.department_id)
             : undefined;
-          const due = isDue(row, today);
+          const due = isContactDue(row, today);
           const stageIndex = NEWCOMER_STAGE_LIST.findIndex(
             (item) => item.key === row.stage,
           );
