@@ -7,6 +7,8 @@ import { HeroUIProvider } from "@heroui/system";
 import { useRouter } from "next/navigation";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 
+import { THEME_COOKIE, themeColors } from "@/config/themeColors";
+
 export interface ProvidersProps {
   children: React.ReactNode;
   themeProps?: ThemeProviderProps;
@@ -29,11 +31,14 @@ function ThemeColorSync() {
 
   React.useEffect(() => {
     if (!resolvedTheme) return;
-    const color = resolvedTheme === "dark" ? "#000000" : "#F2F4F6";
+    const theme = resolvedTheme === "dark" ? "dark" : "light";
+    const color = themeColors[theme].background;
 
     document
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((meta) => meta.setAttribute("content", color));
+    // 설치한 앱의 제스처 막대 색은 manifest 로만 정할 수 있어 고른 테마를 알려 둔다.
+    document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax`;
   }, [resolvedTheme]);
 
   return null;
