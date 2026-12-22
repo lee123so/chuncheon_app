@@ -115,7 +115,7 @@ export default function AdminDashboardPage() {
                     <p className="text-sm font-semibold text-gray-800 dark:text-gray-50">
                       {menu.label}
                     </p>
-                    <span className="text-xs font-light text-color_text_highlight">
+                    <span className="text-xs text-color_text_highlight">
                       {menu.description}
                     </span>
                   </div>

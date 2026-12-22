@@ -62,7 +62,7 @@ export default function PushSettingCard() {
         <div className="flex flex-row items-center justify-between gap-3">
           <div>
             <p className="text-sm text-gray-800 dark:text-gray-50">푸시 알림</p>
-            <span className="text-xs font-light text-color_text_highlight">
+            <span className="text-xs text-color_text_highlight">
               {status ? helpText[status] : "확인하는 중이에요..."}
             </span>
           </div>

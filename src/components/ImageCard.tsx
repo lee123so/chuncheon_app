@@ -24,7 +24,7 @@ export default function ImageCard({ data }: { data: ImageCardData }) {
         <p className="line-clamp-1 text-[14px] font-semibold text-foreground">
           {data.title}
         </p>
-        <p className="text-[12px] text-default-500">{data.createAt}</p>
+        <p className="text-[13px] text-default-500">{data.createAt}</p>
       </div>
     </>
   );

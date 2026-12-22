@@ -338,7 +338,7 @@ export default function AdminAttendancePage() {
                           >
                             <span className="text-sm">{member.name}</span>
                             {record && (
-                              <span className="ml-1 text-[11px] text-gray-400">
+                              <span className="ml-1 text-[12px] text-gray-400">
                                 {record.method === "qr"
                                   ? "QR"
                                   : record.method === "self"

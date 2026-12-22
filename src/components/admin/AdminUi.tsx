@@ -79,7 +79,7 @@ export function StatCard({
           {value}
         </span>
         {hint && (
-          <span className="text-[11px] text-color_text_highlight">{hint}</span>
+          <span className="text-[12px] text-color_text_highlight">{hint}</span>
         )}
       </CardBody>
     </Card>

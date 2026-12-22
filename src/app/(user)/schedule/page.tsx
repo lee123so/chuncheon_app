@@ -50,7 +50,7 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
           <p className="truncate font-semibold text-gray-800 dark:text-gray-50">
             {item.title}
           </p>
-          <span className="text-xs font-light text-color_text_highlight">
+          <span className="text-xs text-color_text_highlight">
             {item.place}
           </span>
         </div>

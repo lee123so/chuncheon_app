@@ -55,7 +55,7 @@ export default function WeatherCard() {
               {condition?.label}
             </span>
           </p>
-          <p className="truncate text-[12px] text-default-500">
+          <p className="truncate text-[13px] text-default-500">
             최고 {Math.round(weather.tempMax)}° · 최저{" "}
             {Math.round(weather.tempMin)}° · 강수{" "}
             {weather.precipitationProbability}%
@@ -72,7 +72,7 @@ export default function WeatherCard() {
         </div>
       )}
 
-      <span className="shrink-0 text-[12px] font-medium text-default-500">
+      <span className="shrink-0 text-[13px] font-medium text-default-500">
         춘천
       </span>
     </section>

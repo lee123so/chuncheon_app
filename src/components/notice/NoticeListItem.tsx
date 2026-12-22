@@ -40,7 +40,7 @@ export default function NoticeListItem({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <Chip
-            className="h-5 px-0.5 text-[11px]"
+            className="h-5 px-0.5 text-[12px]"
             color={noticeCategoryColor[notice.category]}
             size="sm"
             variant="flat"
@@ -48,14 +48,14 @@ export default function NoticeListItem({
             {notice.isPinned ? `📌 ${notice.category}` : notice.category}
           </Chip>
           {isNewNotice(notice.createdAt) && (
-            <span className="text-[11px] font-bold text-color_error">N</span>
+            <span className="text-[12px] font-bold text-color_error">N</span>
           )}
         </div>
         <p className="mt-0.5 line-clamp-1 text-sm text-gray-800 dark:text-gray-50">
           {notice.title}
         </p>
         {!compact && (
-          <span className="text-xs font-light text-color_text_highlight">
+          <span className="text-xs text-color_text_highlight">
             {notice.author} · {formatNoticeDate(notice.createdAt)}
           </span>
         )}
