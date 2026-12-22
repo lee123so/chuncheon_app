@@ -53,6 +53,11 @@ function ScheduleCard({ item }: { item: ScheduleItem }) {
           <span className="text-xs font-light text-color_text_highlight">
             {item.place}
           </span>
+          {item.memo && (
+            <p className="whitespace-pre-line break-words pt-1 text-sm text-gray-600 dark:text-gray-300">
+              {item.memo}
+            </p>
+          )}
         </div>
         <Chip color={categoryColor[item.category]} size="sm" variant="flat">
           {getScheduleCategoryLabel(item.category)}
