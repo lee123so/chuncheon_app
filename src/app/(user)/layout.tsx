@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <div className="flex">
       {/* <div>flex</div> */}
-      <div className="relative mx-auto min-h-dvh w-full max-w-md p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
+      <div className="relative mx-auto min-h-dvh w-full min-w-0 max-w-md p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
         {/* 당겨서 새로고침 · 밀어서 뒤로 가기 */}
         <NativeGestures />
         {/* 아이폰 상태 표시줄(시계 · 배터리) 뒤로 글이 비쳐 보이지 않게 가린다 */}
