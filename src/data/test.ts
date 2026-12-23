@@ -18,25 +18,25 @@ export const imageList = [
 
 export const rankData = [
   {
-    name: "이희수",
+    name: "홍길동",
     rank: 1,
     sex: "male",
     count: 15,
   },
   {
-    name: "최가인",
+    name: "김하나",
     rank: 2,
     sex: "female",
     count: 13,
   },
   {
-    name: "이희권",
+    name: "이두리",
     rank: 3,
     sex: "male",
     count: 11,
   },
   {
-    name: "전지웅",
+    name: "박세찬",
     rank: 4,
     sex: "male",
     count: 9,

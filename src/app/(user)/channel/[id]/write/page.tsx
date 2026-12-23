@@ -6,17 +6,16 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button, Input, Tab, Tabs, Textarea } from "@heroui/react";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
-import { getSession } from "@/apis/supabaseAuth";
 import {
   createChannelPostApi,
   fetchChannelPostApi,
   updateChannelPostApi,
 } from "@/apis/channelApi";
 import { useChannelList } from "@/apis/departmentApi";
+import AuthorField from "@/components/common/AuthorField";
 import { ChannelPostType } from "@/data/channel";
+import { useAuthor } from "@/hooks/useAuthor";
 
-// 사진 게시판과 같은 키를 써서, 한 번 적은 이름을 다시 채워 준다.
-const AUTHOR_STORAGE_KEY = "chuncheon-board-author";
 const TITLE_MAX_LENGTH = 50;
 const CONTENT_MAX_LENGTH = 2000;
 
@@ -31,25 +30,11 @@ const ChannelWriteForm = () => {
     searchParams.get("type") === "notice" ? "notice" : "post",
   );
   const [title, setTitle] = useState("");
-  const [author, setAuthor] = useState("");
-
-  // 로그인했으면 이름을 미리 채워 둔다.
-  useEffect(() => {
-    const name = getSession()?.name;
-
-    if (name) setAuthor((prev) => prev || name);
-  }, []);
+  const { author, setAuthor, saveAuthor } = useAuthor();
   const [content, setContent] = useState("");
   const [isEditReady, setIsEditReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-
-  useEffect(() => {
-    // 처음 쓰면 로그인한 회원 이름을 작성자로 채워 둔다.
-    setAuthor(
-      localStorage.getItem(AUTHOR_STORAGE_KEY) ?? getSession()?.name ?? "",
-    );
-  }, []);
 
   // 고치기로 들어왔으면 원래 글을 채운다.
   useEffect(() => {
@@ -81,7 +66,7 @@ const ChannelWriteForm = () => {
     setIsSubmitting(true);
     setErrorMessage("");
     try {
-      localStorage.setItem(AUTHOR_STORAGE_KEY, author.trim());
+      saveAuthor();
       if (editId) {
         await updateChannelPostApi(editId, {
           title: title.trim(),
@@ -157,13 +142,7 @@ const ChannelWriteForm = () => {
         value={title}
         onValueChange={setTitle}
       />
-      <Input
-        isRequired
-        label="이름"
-        placeholder="예: 이희수"
-        value={author}
-        onValueChange={setAuthor}
-      />
+      <AuthorField value={author} onValueChange={setAuthor} />
       <Textarea
         label="내용"
         maxLength={CONTENT_MAX_LENGTH}

@@ -2,10 +2,9 @@
 
 import { FormEvent, Suspense, useEffect, useState } from "react";
 
-import { getSession } from "@/apis/supabaseAuth";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Checkbox, Input, Textarea } from "@heroui/react";
+import { Button, Checkbox, Textarea } from "@heroui/react";
 import { ChevronLeftIcon } from "@heroicons/react/24/outline";
 
 import {
@@ -14,33 +13,18 @@ import {
   fetchPrayerListApi,
   updatePrayerApi,
 } from "@/apis/prayerApi";
-
-// 사진 게시판과 같은 키를 써서 이름을 한 번만 입력하면 되게 한다.
-const AUTHOR_STORAGE_KEY = "chuncheon-board-author";
+import AuthorField from "@/components/common/AuthorField";
+import { useAuthor } from "@/hooks/useAuthor";
 
 function PrayerWriteForm() {
   const router = useRouter();
   const editId = useSearchParams().get("edit");
   const [content, setContent] = useState("");
-  const [author, setAuthor] = useState("");
-
-  // 로그인했으면 이름을 미리 채워 둔다.
-  useEffect(() => {
-    const name = getSession()?.name;
-
-    if (name) setAuthor((prev) => prev || name);
-  }, []);
+  const { author, setAuthor, saveAuthor } = useAuthor();
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [isEditReady, setIsEditReady] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-
-  useEffect(() => {
-    // 처음 쓰면 로그인한 회원 이름을 작성자로 채워 둔다.
-    setAuthor(
-      localStorage.getItem(AUTHOR_STORAGE_KEY) ?? getSession()?.name ?? "",
-    );
-  }, []);
 
   // 고치기로 들어왔으면 원래 글을 채운다.
   useEffect(() => {
@@ -82,7 +66,7 @@ function PrayerWriteForm() {
         isAnonymous,
       };
 
-      if (!isAnonymous) localStorage.setItem(AUTHOR_STORAGE_KEY, prayer.author);
+      if (!isAnonymous) saveAuthor();
       if (editId) await updatePrayerApi(editId, prayer);
       else await createPrayerApi(prayer);
       router.replace("/prayer");
@@ -114,14 +98,7 @@ function PrayerWriteForm() {
         onValueChange={setContent}
       />
       {!isAnonymous && (
-        <Input
-          isRequired
-          label="이름"
-          maxLength={20}
-          placeholder="예) 홍길동"
-          value={author}
-          onValueChange={setAuthor}
-        />
+        <AuthorField value={author} onValueChange={setAuthor} />
       )}
       <Checkbox isSelected={isAnonymous} size="sm" onValueChange={setIsAnonymous}>
         익명으로 올리기 (이름을 남기지 않고, 관리자도 앱에서 볼 수 없어요)

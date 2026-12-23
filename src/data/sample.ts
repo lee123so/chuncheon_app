@@ -56,7 +56,7 @@ export const recentMeditations = [
 ];
 
 export const profile = {
-  name: "이희수",
+  name: "홍길동",
   title: "형제",
   department: "사랑부",
   joinedAt: "2023-03",

@@ -2,13 +2,11 @@
 
 import { ChangeEvent, FormEvent, Suspense, useEffect, useRef, useState } from "react";
 
-import { getSession } from "@/apis/supabaseAuth";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button, Input, Textarea } from "@heroui/react";
+import { Button, Textarea } from "@heroui/react";
 import { CameraIcon, XMarkIcon } from "@heroicons/react/24/solid";
 
 import {
-  AUTHOR_STORAGE_KEY,
   ETC_ALBUM_ID,
   PHOTO_CAPTION_MAX_LENGTH,
   PhotoAlbum,
@@ -16,6 +14,8 @@ import {
   fetchAlbumApi,
 } from "@/apis/boardApi";
 import BoardHeader from "@/components/board/BoardHeader";
+import AuthorField from "@/components/common/AuthorField";
+import { useAuthor } from "@/hooks/useAuthor";
 
 const MAX_FILE_COUNT = 30;
 
@@ -28,24 +28,13 @@ function PhotoUploadForm() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [album, setAlbum] = useState<PhotoAlbum | null>(null);
   const [selectedList, setSelectedList] = useState<SelectedPhoto[]>([]);
-  const [author, setAuthor] = useState("");
-
-  // 로그인했으면 이름을 미리 채워 둔다.
-  useEffect(() => {
-    const name = getSession()?.name;
-
-    if (name) setAuthor((prev) => prev || name);
-  }, []);
+  const { author, setAuthor, saveAuthor } = useAuthor();
   const [caption, setCaption] = useState("");
   const [doneCount, setDoneCount] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    // 처음 쓰면 로그인한 회원 이름을 작성자로 채워 둔다.
-    setAuthor(
-      localStorage.getItem(AUTHOR_STORAGE_KEY) ?? getSession()?.name ?? "",
-    );
     fetchAlbumApi(albumId)
       .then(setAlbum)
       .catch(() => setAlbum(null));
@@ -90,7 +79,7 @@ function PhotoUploadForm() {
     setErrorMessage("");
     setDoneCount(0);
     try {
-      localStorage.setItem(AUTHOR_STORAGE_KEY, author.trim());
+      saveAuthor();
       await createPhotoListApi({
         albumId,
         albumTitle: album?.title ?? "사진",
@@ -163,13 +152,7 @@ function PhotoUploadForm() {
         onChange={handleFileChange}
       />
 
-      <Input
-        isRequired
-        label="이름"
-        placeholder="예: 이희수"
-        value={author}
-        onValueChange={setAuthor}
-      />
+      <AuthorField value={author} onValueChange={setAuthor} />
       <Textarea
         label="설명"
         maxLength={PHOTO_CAPTION_MAX_LENGTH}

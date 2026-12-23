@@ -469,4 +469,3 @@ export const getRelativeTime = (isoDate: string) => {
   return new Date(isoDate).toLocaleDateString("ko-KR");
 };
 
-export const AUTHOR_STORAGE_KEY = "chuncheon-board-author";
