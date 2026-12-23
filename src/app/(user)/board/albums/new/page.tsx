@@ -1,13 +1,14 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
-import { getSession } from "@/apis/supabaseAuth";
 import { useRouter } from "next/navigation";
 import { Button, Input, Textarea } from "@heroui/react";
 
-import { AUTHOR_STORAGE_KEY, createAlbumApi } from "@/apis/boardApi";
+import { createAlbumApi } from "@/apis/boardApi";
 import BoardHeader from "@/components/board/BoardHeader";
+import AuthorField from "@/components/common/AuthorField";
+import { useAuthor } from "@/hooks/useAuthor";
 
 const TITLE_MAX_LENGTH = 50;
 const DESCRIPTION_MAX_LENGTH = 300;
@@ -16,23 +17,9 @@ export default function AlbumCreatePage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [author, setAuthor] = useState("");
-
-  // 로그인했으면 이름을 미리 채워 둔다.
-  useEffect(() => {
-    const name = getSession()?.name;
-
-    if (name) setAuthor((prev) => prev || name);
-  }, []);
+  const { author, setAuthor, saveAuthor } = useAuthor();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-
-  useEffect(() => {
-    // 처음 쓰면 로그인한 회원 이름을 작성자로 채워 둔다.
-    setAuthor(
-      localStorage.getItem(AUTHOR_STORAGE_KEY) ?? getSession()?.name ?? "",
-    );
-  }, []);
 
   const hasRequiredFields = Boolean(title.trim() && author.trim());
 
@@ -43,7 +30,7 @@ export default function AlbumCreatePage() {
     setIsSubmitting(true);
     setErrorMessage("");
     try {
-      localStorage.setItem(AUTHOR_STORAGE_KEY, author.trim());
+      saveAuthor();
       const album = await createAlbumApi({
         title: title.trim(),
         description: description.trim(),
@@ -76,13 +63,7 @@ export default function AlbumCreatePage() {
         value={description}
         onValueChange={setDescription}
       />
-      <Input
-        isRequired
-        label="만든 사람"
-        placeholder="예: 이희수"
-        value={author}
-        onValueChange={setAuthor}
-      />
+      <AuthorField label="만든 사람" value={author} onValueChange={setAuthor} />
       {errorMessage && (
         <p className="text-sm text-color_error">{errorMessage}</p>
       )}
