@@ -4,6 +4,8 @@ import "@/styles/pretendard/pretendard.css";
 import "@/styles/globals.css";
 import { Providers } from "./providers";
 
+import { themeCookieScript } from "@/config/themeColors";
+
 // 아이폰 홈 화면 앱을 켤 때 보이는 시작 화면 (기기 크기별)
 // [CSS 너비, CSS 높이, 배율]
 const IOS_SPLASH: [number, number, number][] = [
@@ -64,6 +66,7 @@ export default function RootLayout({
   return (
     <html suppressHydrationWarning lang="ko">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeCookieScript }} />
         {/* Vercel 미리보기(로그인 보호)에서도 manifest 를 읽을 수 있게 쿠키를 같이 보낸다 */}
         <link
           crossOrigin="use-credentials"
