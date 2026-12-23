@@ -24,8 +24,8 @@ declare module "@react-types/shared" {
 }
 
 /**
- * 휴대폰 상태 표시줄 · 주소창 색을 앱에서 고른 테마(밝게/어둡게)에 맞춘다.
- * (기기 설정이 아니라 앱 설정을 따라가게)
+ * 휴대폰 상태 표시줄 · 주소창 색을 지금 앱에 보이는 테마(밝게/어둡게)에 맞춘다.
+ * ("휴대폰 설정대로"면 휴대폰을, 직접 골랐으면 고른 테마를 따라간다)
  */
 function ThemeColorSync() {
   const { resolvedTheme } = useTheme();
@@ -38,7 +38,7 @@ function ThemeColorSync() {
     document
       .querySelectorAll('meta[name="theme-color"]')
       .forEach((meta) => meta.setAttribute("content", color));
-    // 설치한 앱의 제스처 막대 색은 manifest 로만 정할 수 있어 고른 테마를 알려 둔다.
+    // 설치한 앱의 제스처 막대 색은 manifest 로만 정할 수 있어 지금 테마를 알려 둔다.
     document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax`;
   }, [resolvedTheme]);
 
@@ -50,7 +50,7 @@ export function Providers({ children, themeProps }: ProvidersProps) {
 
   return (
     <HeroUIProvider navigate={router.push}>
-      <NextThemesProvider attribute="class" defaultTheme="dark">
+      <NextThemesProvider enableSystem attribute="class" defaultTheme="system">
         <ThemeColorSync />
         <AppUpdater />
         {children}

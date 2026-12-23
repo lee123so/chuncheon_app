@@ -146,13 +146,13 @@ export default function ProfilePage() {
               설정
             </p>
             <Card className="w-full">
-              <CardBody className="flex flex-row items-center justify-between">
+              <CardBody className="flex flex-col gap-3">
                 <div>
                   <p className="text-sm text-gray-800 dark:text-gray-50">
-                    다크 모드
+                    화면 모드
                   </p>
                   <span className="text-xs text-color_text_highlight">
-                    끄면 라이트 모드로 바뀌어요.
+                    휴대폰의 라이트·다크 설정을 따라가거나 직접 고를 수 있어요.
                   </span>
                 </div>
                 <ThemeSwitcher />
