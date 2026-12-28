@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import clsx from "clsx";
 
 import BottomNav from "@/components/common/NavBar";
 import IosInstallBanner from "@/components/common/IosInstallBanner";
@@ -13,13 +14,20 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // 로그인 · 회원가입 화면에서는 하단 탭을 숨긴다.
+  // 로그인 · 회원가입 화면에서는 메뉴를 숨기고, 메뉴 자리도 비우지 않는다.
   const isAuthPage = usePathname().startsWith("/auth");
 
   return (
     <div className="flex">
       {/* <div>flex</div> */}
-      <div className="relative mx-auto min-h-dvh w-full min-w-0 max-w-md p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8">
+      <div
+        className={clsx(
+          "relative min-h-dvh w-full min-w-0",
+          isAuthPage
+            ? "flex flex-col pt-[env(safe-area-inset-top)] [&>.app-page-enter]:flex [&>.app-page-enter]:flex-1 [&>.app-page-enter]:flex-col"
+            : "mx-auto max-w-md p-4 pt-[calc(env(safe-area-inset-top)+1rem)] md:max-w-3xl md:px-8 lg:ml-60 lg:mr-auto lg:max-w-6xl lg:px-10 lg:py-8",
+        )}
+      >
         {/* 당겨서 새로고침 · 밀어서 뒤로 가기 */}
         <NativeGestures />
         <ServiceWorkerRegister />
